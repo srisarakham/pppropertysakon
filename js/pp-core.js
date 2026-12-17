@@ -201,7 +201,28 @@
 
   const mediaCache = new Map();
 
-  async function saveMediaToIDB(id, dataUrl) {
+  function getFirebaseBaseUrl(dbObj) {
+    const src = dbObj || (typeof currentDB !== 'undefined' ? currentDB : null);
+    const fromDb = src && src.settings && src.settings.cloudConfig && src.settings.cloudConfig.firebaseDatabaseUrl;
+    const fromDef = global.PP_DATA && global.PP_DATA.DEFAULT_SETTINGS && global.PP_DATA.DEFAULT_SETTINGS.cloudConfig && global.PP_DATA.DEFAULT_SETTINGS.cloudConfig.firebaseDatabaseUrl;
+    const raw = String(fromDb || fromDef || '').trim();
+    if (!raw || raw.indexOf('https://') !== 0) return '';
+    return raw.replace(/\/+$/, '');
+  }
+
+  function sanitizeMediaKey(id) {
+    return String(id || '').replace(/[.#$\[\]\/]/g, '_');
+  }
+
+  function toCleanArray(val, fallback) {
+    if (Array.isArray(val)) return val.filter(function (x) { return x !== null && x !== undefined; });
+    if (val && typeof val === 'object') {
+      return Object.keys(val).sort().map(function (k) { return val[k]; }).filter(function (x) { return x !== null && x !== undefined; });
+    }
+    return fallback || [];
+  }
+
+  async function saveMediaToLocalIDBOnly(id, dataUrl) {
     mediaCache.set(id, dataUrl);
     const db = await openMediaDB();
     if (!db) return false;
@@ -215,22 +236,60 @@
     });
   }
 
+  async function saveMediaToIDB(id, dataUrl) {
+    const savedLocal = await saveMediaToLocalIDBOnly(id, dataUrl);
+    // Tier 4 Cloud Media Sync: อัปโหลดรูป WebP ขึ้น Firebase Realtime Database เพื่อให้ทุกมือถือ/คอมเห็นรูปเดียวกัน 100%
+    const fbBase = getFirebaseBaseUrl();
+    if (fbBase && id && dataUrl) {
+      try {
+        const safeKey = encodeURIComponent(sanitizeMediaKey(id));
+        await fetch(fbBase + '/pppropertysakon_media/' + safeKey + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl: dataUrl, savedAt: new Date().toISOString() })
+        });
+      } catch (e) {}
+    }
+    return savedLocal;
+  }
+
   async function getMediaFromIDB(id) {
     if (mediaCache.has(id)) return mediaCache.get(id);
     const db = await openMediaDB();
-    if (!db) return null;
-    return new Promise(function (resolve) {
+    let localVal = null;
+    if (db) {
+      localVal = await new Promise(function (resolve) {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(id);
+          req.onsuccess = function () {
+            const val = req.result ? req.result.dataUrl : null;
+            if (val) mediaCache.set(id, val);
+            resolve(val);
+          };
+          req.onerror = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+    }
+    if (localVal) return localVal;
+
+    // Tier 4 Cloud Media Fallback: ถ้าเครื่องนี้ยังไม่มีรูปใน IndexedDB ให้ดึงจาก Firebase Realtime Database แล้วแคชเก็บไว้
+    const fbBase = getFirebaseBaseUrl();
+    if (fbBase && id) {
       try {
-        const tx = db.transaction(IDB_STORE, 'readonly');
-        const req = tx.objectStore(IDB_STORE).get(id);
-        req.onsuccess = function () {
-          const val = req.result ? req.result.dataUrl : null;
-          if (val) mediaCache.set(id, val);
-          resolve(val);
-        };
-        req.onerror = function () { resolve(null); };
-      } catch (e) { resolve(null); }
-    });
+        const safeKey = encodeURIComponent(sanitizeMediaKey(id));
+        const res = await fetch(fbBase + '/pppropertysakon_media/' + safeKey + '.json');
+        if (res.ok) {
+          const payload = await res.json();
+          const remoteUrl = payload && typeof payload === 'object' ? payload.dataUrl : (typeof payload === 'string' ? payload : null);
+          if (remoteUrl) {
+            saveMediaToLocalIDBOnly(id, remoteUrl).catch(function () {});
+            return remoteUrl;
+          }
+        }
+      } catch (e) {}
+    }
+    return null;
   }
 
   async function resolveImageUrl(url) {
@@ -321,7 +380,8 @@
     const D = global.PP_DATA;
     return {
       schemaVersion: 1,
-      updatedAt: new Date().toISOString(),
+      // ค่าเริ่มต้นตั้งเป็นวันฐาน (Seed Epoch) เพื่อให้มือถือ/คอมเครื่องใหม่ดึงข้อมูลจริงล่าสุดจาก Firebase ได้เสมอ
+      updatedAt: '2026-01-01T00:00:00.000Z',
       settings: deepClone(D.DEFAULT_SETTINGS),
       properties: deepClone(D.DEFAULT_PROPERTIES),
       leads: [],
@@ -349,34 +409,64 @@
     };
   }
 
+  function normalizeLoadedDB(parsed) {
+    const def = createDefaultDB();
+    const out = parsed && typeof parsed === 'object' ? parsed : {};
+    out.schemaVersion = out.schemaVersion || 1;
+    out.updatedAt = out.updatedAt || def.updatedAt;
+    out.settings = Object.assign({}, def.settings, out.settings || {});
+    out.settings.cloudConfig = Object.assign({}, def.settings.cloudConfig, out.settings.cloudConfig || {});
+    // Smart Migration: เติมค่า Firebase Cloud อัตโนมัติเฉพาะช่องที่ยังว่าง (ไม่ทับค่าที่แอดมินตั้งเอง)
+    if (!out.settings.cloudConfig.firebaseDatabaseUrl && def.settings.cloudConfig.firebaseDatabaseUrl) {
+      out.settings.cloudConfig.firebaseDatabaseUrl = def.settings.cloudConfig.firebaseDatabaseUrl;
+    }
+    if (!out.settings.cloudConfig.firebaseProjectId && def.settings.cloudConfig.firebaseProjectId) {
+      out.settings.cloudConfig.firebaseProjectId = def.settings.cloudConfig.firebaseProjectId;
+    }
+    // เติมข้อมูลติดต่อทางการของกิจการอัตโนมัติเฉพาะช่องที่ยังเป็นค่าว่างเดิม (ไม่ทับค่าที่แอดมินแก้เอง)
+    if (!out.settings.contactNames) out.settings.contactNames = def.settings.contactNames;
+    if (!out.settings.phoneMain) out.settings.phoneMain = def.settings.phoneMain;
+    if (!out.settings.email) out.settings.email = def.settings.email;
+    if (!out.settings.lineId) out.settings.lineId = def.settings.lineId;
+    if (!out.settings.lineUrl) out.settings.lineUrl = def.settings.lineUrl;
+    if (!out.settings.facebookUrl) out.settings.facebookUrl = def.settings.facebookUrl;
+    if (!out.settings.domain) out.settings.domain = def.settings.domain;
+    if (!out.settings.officeAddress || out.settings.officeAddress.indexOf('ระบุที่อยู่สำนักงาน') !== -1) {
+      out.settings.officeAddress = def.settings.officeAddress;
+    }
+    out.settings.extraProvinces = toCleanArray(out.settings.extraProvinces, []);
+    const cleanSales = toCleanArray(out.settings.salesTeam, []);
+    out.settings.salesTeam = cleanSales.length ? cleanSales : deepClone(def.settings.salesTeam);
+    out.settings.stats = Object.assign({}, def.settings.stats, out.settings.stats || {});
+    out.properties = (out.properties ? toCleanArray(out.properties, def.properties) : def.properties).map(function (p) {
+      if (!p || typeof p !== 'object') return p;
+      p.images = toCleanArray(p.images, []);
+      p.badges = toCleanArray(p.badges, []);
+      p.utilities = toCleanArray(p.utilities, []);
+      p.freebies = toCleanArray(p.freebies, []);
+      p.nearby = toCleanArray(p.nearby, []);
+      return p;
+    });
+    out.leads = toCleanArray(out.leads, []);
+    out.articles = out.articles ? toCleanArray(out.articles, def.articles) : def.articles;
+    out.auditLogs = out.auditLogs ? toCleanArray(out.auditLogs, def.auditLogs) : def.auditLogs;
+    const v2 = out.v2_documents && typeof out.v2_documents === 'object' ? out.v2_documents : {};
+    out.v2_documents = {
+      reservations: toCleanArray(v2.reservations, []),
+      quotations: toCleanArray(v2.quotations, []),
+      receipts: toCleanArray(v2.receipts, []),
+      commissions: toCleanArray(v2.commissions, []),
+      constructionLedger: toCleanArray(v2.constructionLedger, [])
+    };
+    return out;
+  }
+
   function loadDBSync() {
     try {
       const raw = localStorage.getItem(DB_LS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        const def = createDefaultDB();
-        parsed.settings = Object.assign({}, def.settings, parsed.settings || {});
-        parsed.settings.cloudConfig = Object.assign({}, def.settings.cloudConfig, parsed.settings.cloudConfig || {});
-        // เติมข้อมูลติดต่อทางการของกิจการอัตโนมัติเฉพาะช่องที่ยังเป็นค่าว่างเดิม (ไม่ทับค่าที่แอดมินแก้เอง)
-        if (!parsed.settings.contactNames) parsed.settings.contactNames = def.settings.contactNames;
-        if (!parsed.settings.phoneMain) parsed.settings.phoneMain = def.settings.phoneMain;
-        if (!parsed.settings.email) parsed.settings.email = def.settings.email;
-        if (!parsed.settings.lineId) parsed.settings.lineId = def.settings.lineId;
-        if (!parsed.settings.lineUrl) parsed.settings.lineUrl = def.settings.lineUrl;
-        if (!parsed.settings.facebookUrl) parsed.settings.facebookUrl = def.settings.facebookUrl;
-        if (!parsed.settings.domain) parsed.settings.domain = def.settings.domain;
-        if (!parsed.settings.officeAddress || parsed.settings.officeAddress.indexOf('ระบุที่อยู่สำนักงาน') !== -1) {
-          parsed.settings.officeAddress = def.settings.officeAddress;
-        }
-        if (!Array.isArray(parsed.settings.salesTeam) || parsed.settings.salesTeam.length === 0) {
-          parsed.settings.salesTeam = deepClone(def.settings.salesTeam);
-        }
-        if (!Array.isArray(parsed.properties)) parsed.properties = def.properties;
-        if (!Array.isArray(parsed.leads)) parsed.leads = [];
-        if (!Array.isArray(parsed.articles)) parsed.articles = def.articles;
-        if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = def.auditLogs;
-        if (!parsed.v2_documents) parsed.v2_documents = def.v2_documents;
-        return parsed;
+        return normalizeLoadedDB(parsed);
       }
     } catch (e) {}
     const fresh = createDefaultDB();
@@ -506,20 +596,43 @@
     }
 
     // Pull from Firebase Realtime DB if configured
-    const fbUrl = currentDB.settings && currentDB.settings.cloudConfig && currentDB.settings.cloudConfig.firebaseDatabaseUrl;
-    if (fbUrl && fbUrl.startsWith('https://')) {
+    let lastFirebasePullAt = 0;
+    async function pullFromFirebase(allowSeed) {
+      const fbBase = getFirebaseBaseUrl(currentDB);
+      if (!fbBase) return;
+      lastFirebasePullAt = Date.now();
       try {
-        const cleanUrl = fbUrl.replace(/\/+$/, '') + '/pppropertysakon_db.json';
+        const cleanUrl = fbBase + '/pppropertysakon_db.json';
         const res = await fetch(cleanUrl);
-        if (res.ok) {
-          const remote = await res.json();
-          if (remote && remote.updatedAt && (!currentDB.updatedAt || remote.updatedAt > currentDB.updatedAt)) {
-            currentDB = remote;
-            try { localStorage.setItem(DB_LS_KEY, JSON.stringify(remote)); } catch (e) {}
+        if (!res.ok) return;
+        const remote = await res.json();
+        if (remote && typeof remote === 'object') {
+          const normalized = normalizeLoadedDB(remote);
+          if (normalized.updatedAt && (!currentDB.updatedAt || normalized.updatedAt > currentDB.updatedAt)) {
+            currentDB = normalized;
+            try { localStorage.setItem(DB_LS_KEY, JSON.stringify(normalized)); } catch (e) {}
             notifyListeners('firebase');
           }
+        } else if (remote === null && allowSeed && currentDB && Array.isArray(currentDB.properties) && currentDB.properties.length > 0) {
+          // ฐานข้อมูลบน Firebase เพิ่งเปิดใหม่ยังว่างอยู่ -> ส่งข้อมูลตั้งต้นขึ้นไปเตรียมพร้อมอัตโนมัติ 1 ครั้ง
+          fetch(cleanUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(currentDB)
+          }).catch(function () {});
         }
       } catch (e) {}
+    }
+
+    await pullFromFirebase(true);
+
+    // ดึงข้อมูลอัปเดตอัตโนมัติเมื่อลูกค้าหรือแอดมินสลับกลับมาที่แท็บหน้าเว็บ (จำกัดถี่สุดทุก 10 วินาที ไม่หน่วงเครื่อง)
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && (Date.now() - lastFirebasePullAt) > 10000) {
+          pullFromFirebase(false);
+        }
+      });
     }
   }
 

@@ -180,8 +180,8 @@
     watermarkText: 'PP PROPERTY SAKON NAKHON • www.pppropertysakon.website',
     cloudConfig: {
       firebaseApiKey: '',
-      firebaseProjectId: '',
-      firebaseDatabaseUrl: '',
+      firebaseProjectId: 'pppropertysakon',
+      firebaseDatabaseUrl: 'https://pppropertysakon-default-rtdb.asia-southeast1.firebasedatabase.app',
       r2UploadEndpoint: '',
       r2PublicBaseUrl: '',
       webhookUrl: ''
