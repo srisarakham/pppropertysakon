@@ -352,46 +352,49 @@
       document.body.classList.add('pp-has-mobile-thumb');
     }
 
-    // ระบบปุ่มเปิด/พับเก็บแถบ Dock บนมือถือ (จอ <= 768px — คอมพิวเตอร์แสดงเต็ม 1 แถวเหมือนเดิม 100%)
-    function setMobDockOpen(open) {
-      dock.classList.toggle('is-mob-open', Boolean(open));
-      const tBtn = document.getElementById('mobToolsBtn');
-      if (tBtn) {
-        tBtn.classList.toggle('is-active', Boolean(open));
-        tBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      }
-      const aBtn = document.getElementById('ppAdmMobDockToggle');
-      if (aBtn) {
-        aBtn.textContent = open ? '✕ พับเครื่องมือ' : '🧰 เครื่องมือ';
+    // ปุ่ม 🏠 โฮม 1 คลิกเวอร์ชั่นมือถือ (จอ <= 768px ทั้ง index.html และ admin.html — เวอร์ชั่นคอมพิวเตอร์คงแถบ Dock เดิมครบ 100%)
+    function goHomeDirect() {
+      const navMenu = document.getElementById('navMenu');
+      if (navMenu) navMenu.classList.remove('open');
+      const admNav = document.querySelector('.admin-sidebar .admin-nav');
+      if (admNav) admNav.classList.remove('is-mob-open');
+      if (isAdminPage && global.PP_ADMIN_NAV) {
+        global.PP_ADMIN_NAV.home();
+        global.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        const isIndex = /(^|\/)index\.html$/i.test(location.pathname) || location.pathname === '/' || location.pathname === '';
+        if (isIndex) {
+          global.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          global.location.href = 'index.html';
+        }
       }
     }
     const mobToolsBtn = document.getElementById('mobToolsBtn');
     if (mobToolsBtn) {
+      mobToolsBtn.textContent = '🏠 โฮม';
+      mobToolsBtn.setAttribute('title', 'กลับหน้าแรก / บนสุด');
       mobToolsBtn.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        setMobDockOpen(!dock.classList.contains('is-mob-open'));
+        goHomeDirect();
       });
     } else if (isAdminPage && !document.getElementById('ppAdmMobDockToggle')) {
       const admToggle = document.createElement('button');
       admToggle.type = 'button';
       admToggle.id = 'ppAdmMobDockToggle';
       admToggle.className = 'pp-adm-mob-toggle';
-      admToggle.textContent = '🧰 เครื่องมือ';
+      admToggle.textContent = '🏠 โฮม';
+      admToggle.setAttribute('title', 'กลับหน้าแรกหลังบ้าน / บนสุด');
       admToggle.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        setMobDockOpen(!dock.classList.contains('is-mob-open'));
+        goHomeDirect();
       });
       document.body.appendChild(admToggle);
     }
     const closeBtn = document.getElementById('ppDockMobClose');
     if (closeBtn) {
-      closeBtn.addEventListener('click', function () { setMobDockOpen(false); });
+      closeBtn.addEventListener('click', function () { dock.classList.remove('is-mob-open'); });
     }
-    document.addEventListener('click', function (ev) {
-      if (!dock.classList.contains('is-mob-open')) return;
-      if (ev.target.closest('#ppFloatingDockBar') || ev.target.closest('#mobToolsBtn') || ev.target.closest('#ppAdmMobDockToggle')) return;
-      setMobDockOpen(false);
-    });
 
     document.getElementById('ppDockBack').addEventListener('click', function () {
       if (isAdminPage && global.PP_ADMIN_NAV && global.PP_ADMIN_NAV.canBack()) {

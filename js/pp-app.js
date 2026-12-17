@@ -321,12 +321,12 @@
       if (fltD) fltD.value = state.district;
     }
 
-    // Footer zones (6 โซนทำเลเด่น จ.สกลนคร)
+    // Footer zones (ครบทั้ง 18 อำเภอ จ.สกลนคร)
     const fp = document.getElementById('footerProvinces');
     if (fp) {
       const zones = (D.PROVINCES_DATA['สกลนคร'] && D.PROVINCES_DATA['สกลนคร'].featuredDistricts) || [];
       fp.innerHTML = zones.map(function (z) {
-        return '<button type="button" class="chip" data-footer-dist="' + C.escapeHtml(z.district) + '" style="padding:4px 10px;font-size:13px;">📍 ' + C.escapeHtml(z.district) + '</button>';
+        return '<button type="button" class="chip" data-footer-dist="' + C.escapeHtml(z.district) + '" style="padding:3px 8px;font-size:12px;">' + C.escapeHtml(z.district) + '</button>';
       }).join('');
     }
   }
@@ -531,8 +531,8 @@
     grid.innerHTML = zones.map(function (z) {
       const cnt = active.filter(function (x) { return x.district === z.district; }).length;
       const isActive = state.district === z.district;
-      return '<div class="prov-tile ' + (isActive ? 'active' : '') + '" data-map-dist="' + C.escapeHtml(z.district) + '">' +
-        '<div class="prov-tile-head"><span>📍 ' + C.escapeHtml(z.label) + (z.isPrimary ? ' ★' : '') + '</span><span class="badge badge-green">' + cnt + ' รายการ</span></div>' +
+      return '<div class="prov-tile ' + (isActive ? 'active' : '') + '" data-map-dist="' + C.escapeHtml(z.district) + '" title="คลิกดูแผนที่และทรัพย์ใน อ.' + C.escapeHtml(z.district) + '">' +
+        '<div class="prov-tile-head"><span class="prov-tile-name">📍 ' + C.escapeHtml(z.label) + (z.isPrimary ? ' ★' : '') + '</span><span class="badge badge-green prov-tile-cnt">' + cnt + '</span></div>' +
         '<div class="prov-tile-sub">' + C.escapeHtml(z.sub || '') + '</div>' +
       '</div>';
     }).join('');
