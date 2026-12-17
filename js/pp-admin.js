@@ -595,11 +595,10 @@
       const img = document.getElementById('admPosterPrev');
       if (img) img.src = u;
     });
-    document.getElementById('admCopyCap').addEventListener('click', function () {
+    document.getElementById('admCopyCap').addEventListener('click', async function () {
       const t = document.getElementById('admCapBox').value;
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t);
-      else { document.getElementById('admCapBox').select(); document.execCommand('copy'); }
-      showToast('คัดลอกแคปชันเรียบร้อยแล้วค่ะ!');
+      const ok = await C.copyText(t);
+      showToast(ok ? 'คัดลอกแคปชันเรียบร้อยแล้วค่ะ!' : 'กรุณากด Ctrl+C เพื่อคัดลอกข้อความในกล่องค่ะ');
     });
     document.getElementById('admDlH').addEventListener('click', async function () {
       const u = await P.downloadPosterPng(p, 'horizontal', s);
@@ -1045,6 +1044,31 @@
       showToast('✅ บันทึกการตั้งค่าร้านเรียบร้อยแล้วค่ะ หน้าเว็บลูกค้าอัปเดตทันที 100%!');
     });
 
+    // ปุ่มทดสอบเชื่อมต่อและซิงก์ Firebase Realtime Database สด
+    const btnTestFb = document.getElementById('btnTestFbSync');
+    if (btnTestFb) {
+      btnTestFb.addEventListener('click', async function () {
+        const box = document.getElementById('fbSyncStatusBox');
+        const customUrl = (document.getElementById('setFbUrl')?.value || '').trim();
+        btnTestFb.disabled = true;
+        btnTestFb.textContent = '⏳ กำลังทดสอบซิงก์...';
+        const res = await C.testFirebaseSync(customUrl);
+        btnTestFb.disabled = false;
+        btnTestFb.textContent = '🔄 ทดสอบซิงก์ Firebase ทันที';
+        if (box) {
+          box.style.display = 'block';
+          box.style.background = res.ok ? '#ecfdf5' : '#fef2f2';
+          box.style.borderColor = res.ok ? '#10b981' : '#ef4444';
+          box.style.color = res.ok ? '#065f46' : '#991b1b';
+          box.innerHTML = res.ok
+            ? ('✅ <strong>' + C.escapeHtml(res.message) + '</strong> • สถานะ: HTTP ' + res.status + ' • ประกาศบน Cloud: <strong>' + res.propCount + ' รายการ</strong> • อัปเดตล่าสุด: <code>' + C.escapeHtml(res.updatedAt) + '</code>')
+            : ('❌ <strong>' + C.escapeHtml(res.message) + '</strong>');
+        }
+        if (res.ok) renderDashboard();
+        showToast(res.ok ? '✅ เชื่อมต่อและซิงก์ Firebase สำเร็จ 100%!' : ('❌ ' + res.message));
+      });
+    }
+
     document.getElementById('btnBackupJson').addEventListener('click', function () {
       const db = C.getDB();
       const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -1167,13 +1191,10 @@
       '</div>';
 
     el.querySelectorAll('[data-adm-copy]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', async function () {
         const val = btn.getAttribute('data-adm-copy') || '';
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(val).then(function () { showToast('✅ คัดลอกเบอร์เพิ่มเพื่อน LINE: ' + val + ' แล้วค่ะ!'); }).catch(function () { showToast('💬 เบอร์ไลน์: ' + val); });
-        } else {
-          showToast('💬 เบอร์ไลน์: ' + val);
-        }
+        const ok = await C.copyText(val);
+        showToast(ok ? ('✅ คัดลอกเบอร์เพิ่มเพื่อน LINE: ' + val + ' แล้วค่ะ!') : ('💬 เบอร์ไลน์: ' + val));
       });
     });
   }

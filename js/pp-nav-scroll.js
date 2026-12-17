@@ -38,12 +38,15 @@
       'body.pp-dock-active.pp-is-admin{padding-bottom:0 !important;}',
       'body.pp-dock-active.pp-is-admin #adminLoginScreen{padding-bottom:84px !important;box-sizing:border-box;}',
       'body.pp-dock-active.pp-is-admin #adminWorkspace .admin-main{padding-bottom:84px !important;}',
-      'body.pp-dock-active.pp-is-admin #adminWorkspace .admin-sidebar{padding-bottom:76px !important;}',
+      'body.pp-dock-active.pp-is-admin #adminWorkspace .admin-sidebar{padding-bottom:14px !important;}',
+      '@media(max-width:1040px){body.pp-dock-active.pp-is-admin #adminWorkspace .admin-sidebar{padding-bottom:8px !important;}}',
       '.pp-dock-bar .pp-dock-label{font-size:12.5px;font-weight:800;color:#0a4d38;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;}',
       '.compare-dock.show{bottom:76px !important;}',
       '.toast{bottom:78px !important;}',
-      '@media(max-width:768px){.pp-control-strip.is-page-strip{width:calc(100% - 20px);padding:8px 10px;}.pp-sc-slider{width:76px;}.pp-dock-bar{padding:6px 10px;gap:6px;justify-content:center;}.pp-dock-bar .pp-dock-label{display:none;}body.pp-has-mobile-thumb .pp-dock-bar{bottom:58px;}body.pp-has-mobile-thumb.pp-dock-active{padding-bottom:130px !important;}}',
-      '@media print{.pp-control-strip,.pp-table-scroll-bar,.pp-dock-bar{display:none !important;}}'
+      '.pp-adm-mob-toggle{display:none;}',
+      '.pp-dock-mob-close{display:none;}',
+      '@media(max-width:768px){.pp-control-strip.is-page-strip{width:calc(100% - 20px);padding:8px 10px;}.pp-dock-bar{display:none !important;position:fixed;left:10px;right:10px;bottom:64px;border:2px solid #0f6b4e;border-radius:16px;padding:10px 10px;gap:8px;flex-wrap:wrap;justify-content:center;box-shadow:0 -8px 28px rgba(6,48,32,0.24);z-index:198;}.pp-dock-bar.is-mob-open{display:flex !important;}.pp-dock-bar .pp-nav-group,.pp-dock-bar .pp-scroll-group{width:100%;justify-content:center;gap:6px;}.pp-dock-bar .pp-nav-pill,.pp-dock-bar .pp-dock-lang-btn{height:38px;padding:0 12px !important;font-size:14px !important;}.pp-dock-bar .pp-sc-btn{height:36px;padding:0 10px;font-size:13.5px;}.pp-dock-bar .pp-sc-slider{width:84px;}.pp-dock-bar .pp-sc-pct{font-size:13px;min-width:38px;}.pp-dock-bar .pp-dock-label{display:none;}.pp-dock-mob-close{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 12px;border-radius:9px;border:1.5px solid #dc2626;background:#fef2f2;color:#b91c1c;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;}body.pp-dock-active{padding-bottom:66px !important;}body.pp-has-mobile-thumb.pp-dock-active{padding-bottom:68px !important;}body.pp-is-admin .pp-dock-bar{bottom:58px;}body.pp-is-admin .pp-adm-mob-toggle{display:inline-flex;align-items:center;gap:6px;position:fixed;right:12px;bottom:12px;z-index:197;height:40px;padding:0 14px;border-radius:999px;border:2px solid #f5cb5c;background:linear-gradient(135deg,#094432 0%,#0f6b4e 100%);color:#ffffff;font-family:inherit;font-size:14px;font-weight:800;box-shadow:0 6px 18px rgba(6,48,32,0.28);cursor:pointer;}}',
+      '@media print{.pp-control-strip,.pp-table-scroll-bar,.pp-dock-bar,.pp-adm-mob-toggle{display:none !important;}}'
     ].join('');
     document.head.appendChild(style);
   }
@@ -330,6 +333,7 @@
         '<span class="pp-sc-pct" id="ppDockScPct">0%</span>' +
         '<button type="button" class="pp-sc-btn" id="ppDockScRight" title="เลื่อนขวา (กดค้างได้)">เลื่อนขวา ▶</button>' +
         '<button type="button" class="pp-sc-btn edge" id="ppDockScEnd" title="เลื่อนขวาสุด">ขวาสุด ⏭</button>' +
+        '<button type="button" class="pp-dock-mob-close" id="ppDockMobClose" title="พับเก็บ">✕ ปิด</button>' +
       '</div>';
 
     document.body.appendChild(dock);
@@ -347,6 +351,47 @@
     if (document.getElementById('mobileThumbBar')) {
       document.body.classList.add('pp-has-mobile-thumb');
     }
+
+    // ระบบปุ่มเปิด/พับเก็บแถบ Dock บนมือถือ (จอ <= 768px — คอมพิวเตอร์แสดงเต็ม 1 แถวเหมือนเดิม 100%)
+    function setMobDockOpen(open) {
+      dock.classList.toggle('is-mob-open', Boolean(open));
+      const tBtn = document.getElementById('mobToolsBtn');
+      if (tBtn) {
+        tBtn.classList.toggle('is-active', Boolean(open));
+        tBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      const aBtn = document.getElementById('ppAdmMobDockToggle');
+      if (aBtn) {
+        aBtn.textContent = open ? '✕ พับเครื่องมือ' : '🧰 เครื่องมือ';
+      }
+    }
+    const mobToolsBtn = document.getElementById('mobToolsBtn');
+    if (mobToolsBtn) {
+      mobToolsBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        setMobDockOpen(!dock.classList.contains('is-mob-open'));
+      });
+    } else if (isAdminPage && !document.getElementById('ppAdmMobDockToggle')) {
+      const admToggle = document.createElement('button');
+      admToggle.type = 'button';
+      admToggle.id = 'ppAdmMobDockToggle';
+      admToggle.className = 'pp-adm-mob-toggle';
+      admToggle.textContent = '🧰 เครื่องมือ';
+      admToggle.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        setMobDockOpen(!dock.classList.contains('is-mob-open'));
+      });
+      document.body.appendChild(admToggle);
+    }
+    const closeBtn = document.getElementById('ppDockMobClose');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () { setMobDockOpen(false); });
+    }
+    document.addEventListener('click', function (ev) {
+      if (!dock.classList.contains('is-mob-open')) return;
+      if (ev.target.closest('#ppFloatingDockBar') || ev.target.closest('#mobToolsBtn') || ev.target.closest('#ppAdmMobDockToggle')) return;
+      setMobDockOpen(false);
+    });
 
     document.getElementById('ppDockBack').addEventListener('click', function () {
       if (isAdminPage && global.PP_ADMIN_NAV && global.PP_ADMIN_NAV.canBack()) {
@@ -409,8 +454,32 @@
     syncDockSlider();
   }
 
+  function syncFixedNavbarOffset() {
+    const nav = document.querySelector('header.navbar');
+    if (nav) {
+      const h = Math.ceil(nav.getBoundingClientRect().height || 0);
+      if (h > 20) {
+        document.documentElement.style.setProperty('--pp-navbar-h', h + 'px');
+        document.body.classList.add('pp-fixed-nav-ready');
+      }
+    }
+    const admSb = document.querySelector('.admin-sidebar');
+    if (admSb && global.innerWidth <= 1040) {
+      const sbH = Math.ceil(admSb.getBoundingClientRect().height || 0);
+      if (sbH > 20) {
+        document.documentElement.style.setProperty('--pp-admin-sb-h', sbH + 'px');
+      }
+    }
+  }
+
   function boot() {
     injectBaseStyles();
+    syncFixedNavbarOffset();
+    global.addEventListener('resize', syncFixedNavbarOffset);
+    global.addEventListener('load', syncFixedNavbarOffset);
+    document.addEventListener('click', function () { setTimeout(syncFixedNavbarOffset, 80); }, true);
+    document.addEventListener('submit', function () { setTimeout(syncFixedNavbarOffset, 150); }, true);
+    setTimeout(syncFixedNavbarOffset, 250);
     // มาตรฐานเดียวทั้งระบบ (อนุมัติ 17/12/2026): ใช้แถบ Dock ติดขอบล่างจอ 1 แถบเดียว ไม่ซ้ำซ้อน
     createFloatingDockBar();
     scanAndAttachTableBars();

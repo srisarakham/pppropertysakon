@@ -193,7 +193,7 @@
   function drawQrOnCanvas(ctx, text, x, y, size, fg, bg) {
     const mat = encodeQrMatrix(text);
     const n = mat.length;
-    const quiet = 2;
+    const quiet = 4; // มาตรฐานสากล ISO/IEC 18004 (ขอบขาว 4 ช่อง สแกนติดไว 100% ทุกกล้อง iPhone/Android)
     const total = n + quiet * 2;
     const cell = size / total;
     ctx.save();

@@ -183,17 +183,10 @@
       }
       chList.innerHTML = cards.join('');
       chList.querySelectorAll('[data-copy-text]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', async function () {
           const val = btn.getAttribute('data-copy-text') || '';
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(val).then(function () {
-              showToast('✅ คัดลอกเบอร์เพิ่มเพื่อน LINE: ' + val + ' แล้วค่ะ!');
-            }).catch(function () {
-              showToast('💬 เบอร์เพิ่มเพื่อน LINE: ' + val);
-            });
-          } else {
-            showToast('💬 เบอร์เพิ่มเพื่อน LINE: ' + val);
-          }
+          const ok = await C.copyText(val);
+          showToast(ok ? ('✅ คัดลอกเบอร์เพิ่มเพื่อน LINE: ' + val + ' แล้วค่ะ! (วางในช่องค้นหาด้วยเบอร์โทรในแอป LINE ได้ทันที)') : ('💬 เบอร์เพิ่มเพื่อน LINE: ' + val));
         });
       });
     }
@@ -260,29 +253,34 @@
         '</div>';
 
       footerFullEl.querySelectorAll('[data-ft-copy]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', async function () {
           const val = btn.getAttribute('data-ft-copy') || '';
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(val).then(function () { showToast('✅ คัดลอกเบอร์เพิ่มเพื่อน LINE: ' + val + ' แล้วค่ะ!'); }).catch(function () { showToast('💬 เบอร์ไลน์: ' + val); });
-          } else {
-            showToast('💬 เบอร์ไลน์: ' + val);
-          }
+          const ok = await C.copyText(val);
+          showToast(ok ? ('✅ คัดลอกเบอร์เพิ่มเพื่อน LINE: ' + val + ' แล้วค่ะ!') : ('💬 เบอร์ไลน์: ' + val));
         });
       });
     }
 
-    // ทีมขายหลายคน (ถ้าแอดมินเพิ่มไว้)
+    // ทีมขายหลายคน (ถ้าแอดมินเพิ่มไว้ — กดโทร, กดทัก LINE และกดคัดลอกเบอร์ไลน์ได้ครบ 100%)
     const teamWrap = document.getElementById('salesTeamPublicWrap');
     if (teamWrap) {
       if (Array.isArray(s.salesTeam) && s.salesTeam.length) {
         teamWrap.innerHTML = '<div style="font-weight:800;font-size:15px;margin-bottom:6px;color:var(--brand-primary-dark);">👥 ทีมที่ปรึกษาการขายประจำพื้นที่:</div>' +
           s.salesTeam.map(function (m) {
-            return '<div style="font-size:14.5px;padding:6px 10px;border:1px solid var(--border-soft);border-radius:8px;margin-bottom:5px;">' +
-              '<strong>' + C.escapeHtml(m.name) + '</strong> (' + C.escapeHtml(m.area || 'สกลนคร') + ') ' +
+            const memberLineUrl = m.line ? C.buildLineContactUrl({ lineId: m.line, lineUrl: '' }, '') : '';
+            return '<div style="font-size:14.5px;padding:7px 10px;border:1px solid var(--border-soft);border-radius:8px;margin-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' +
+              '<span><strong>' + C.escapeHtml(m.name) + '</strong> (' + C.escapeHtml(m.area || 'สกลนคร') + ')</span>' +
               (m.phone ? '• <a href="' + C.buildTelUrl(m.phone) + '" style="color:var(--brand-primary);font-weight:800;">📞 ' + C.escapeHtml(m.phone) + '</a>' : '') +
-              (m.line ? ' • 💬 ' + C.escapeHtml(m.line) : '') +
+              (m.line ? '• <a class="team-line-link" href="' + C.escapeHtml(memberLineUrl) + '" target="_blank" rel="noopener">💬 ' + C.escapeHtml(m.line) + '</a> <button type="button" class="team-copy-mini" data-copy-team="' + C.escapeHtml(m.line) + '">คัดลอก</button>' : '') +
             '</div>';
           }).join('');
+        teamWrap.querySelectorAll('[data-copy-team]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            const val = btn.getAttribute('data-copy-team') || '';
+            const ok = await C.copyText(val);
+            showToast(ok ? ('✅ คัดลอกเบอร์เพิ่มเพื่อน LINE: ' + val + ' แล้วค่ะ!') : ('💬 เบอร์ไลน์: ' + val));
+          });
+        });
       } else {
         teamWrap.innerHTML = '';
       }
@@ -525,14 +523,46 @@
     }).join('');
   }
 
+  function buildOsmEmbedUrl(lat, lng, delta) {
+    const la = Number(lat) || 17.1545;
+    const ln = Number(lng) || 104.1348;
+    const d = Number(delta) || 0.25;
+    const bbox = [
+      (ln - d * 1.25).toFixed(5),
+      (la - d * 0.85).toFixed(5),
+      (ln + d * 1.25).toFixed(5),
+      (la + d * 0.85).toFixed(5)
+    ].join('%2C');
+    return 'https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + la.toFixed(5) + '%2C' + ln.toFixed(5);
+  }
+
   function focusProvinceMap(prov) {
     const info = D.PROVINCES_DATA[prov] || D.PROVINCES_DATA['สกลนคร'];
     const iframe = document.getElementById('isanMapIframe');
     const title = document.getElementById('mapActiveTitle');
     const link = document.getElementById('mapOpenGmaps');
-    if (iframe) iframe.src = 'https://maps.google.com/maps?q=' + info.lat + ',' + info.lng + '&z=10&output=embed';
+    const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+    if (iframe) {
+      const box = iframe.parentElement;
+      const oldOff = box ? box.querySelector('.pp-offline-map-card') : null;
+      if (isOffline) {
+        iframe.style.display = 'none';
+        if (box && !oldOff) {
+          const card = document.createElement('div');
+          card.className = 'pp-offline-map-card';
+          card.innerHTML = '<div style="font-size:34px;margin-bottom:6px;">🗺️</div><strong>โหมดออฟไลน์ (ไม่มีอินเทอร์เน็ต)</strong><div style="font-size:14.5px;color:#334155;margin:4px 0 10px;">พิกัดพื้นที่ จ.' + C.escapeHtml(prov) + ': ' + info.lat + ', ' + info.lng + '</div><div style="font-size:13.5px;color:#0f6b4e;">เมื่อเชื่อมต่ออินเทอร์เน็ต แผนที่จริงจะแสดงให้อัตโนมัติค่ะ</div>';
+          box.appendChild(card);
+        } else if (oldOff) {
+          oldOff.querySelector('div:nth-child(3)').textContent = 'พิกัดพื้นที่ จ.' + prov + ': ' + info.lat + ', ' + info.lng;
+        }
+      } else {
+        if (oldOff) oldOff.remove();
+        iframe.style.display = '';
+        iframe.src = buildOsmEmbedUrl(info.lat, info.lng, 0.24);
+      }
+    }
     if (title) title.textContent = '📍 แผนที่จังหวัด' + prov + (info.isPrimary ? ' (พื้นที่หลัก)' : '');
-    if (link) link.href = 'https://www.google.com/maps?q=' + info.lat + ',' + info.lng;
+    if (link) link.href = 'https://www.google.com/maps/search/?api=1&query=' + info.lat + ',' + info.lng;
   }
 
   function renderArticles() {
@@ -705,7 +735,11 @@
             '<a href="' + streetViewLink + '" target="_blank" rel="noopener" class="btn btn-outline btn-sm">🛣️ Street View</a>' +
           '</div>' +
         '</div>' +
-        '<div class="map-iframe-box"><iframe title="แผนที่ประกาศ" loading="lazy" src="https://maps.google.com/maps?q=' + (p.lat || 17.1545) + ',' + (p.lng || 104.1348) + '&z=' + mapZoom + '&output=embed"></iframe></div>' +
+        '<div class="map-iframe-box">' +
+          ((typeof navigator !== 'undefined' && navigator.onLine === false)
+            ? '<div class="pp-offline-map-card"><div style="font-size:32px;margin-bottom:6px;">📍</div><strong>โหมดออฟไลน์ — พิกัดแปลง GPS</strong><div style="font-size:14.5px;color:#334155;margin:4px 0;">' + (p.lat || 17.1545) + ', ' + (p.lng || 104.1348) + ' (ต.' + C.escapeHtml(p.subdistrict || '-') + ' อ.' + C.escapeHtml(p.district || '-') + ' จ.' + C.escapeHtml(p.province || 'สกลนคร') + ')</div><div style="font-size:13.5px;color:#0f6b4e;">ต่อเน็ตแล้วกดปุ่ม "นำทาง Google Maps" ด้านบนได้ทันทีค่ะ</div></div>'
+            : '<iframe title="แผนที่ประกาศ" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="' + buildOsmEmbedUrl(p.lat || 17.1545, p.lng || 104.1348, p.hideExactPin ? 0.09 : 0.022) + '"></iframe>') +
+        '</div>' +
       '</div>';
 
     let activeIdx = 0;
@@ -796,15 +830,10 @@
       if (img) img.src = url;
     });
 
-    document.getElementById('btnCopyCaption').addEventListener('click', function () {
+    document.getElementById('btnCopyCaption').addEventListener('click', async function () {
       const txt = document.getElementById('shareCaptionBox').value;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(function () { showToast('คัดลอกแคปชันพร้อมแฮชแท็ก 7 จังหวัดเรียบร้อยแล้วค่ะ!'); });
-      } else {
-        document.getElementById('shareCaptionBox').select();
-        document.execCommand('copy');
-        showToast('คัดลอกแคปชันเรียบร้อยแล้วค่ะ!');
-      }
+      const ok = await C.copyText(txt);
+      showToast(ok ? 'คัดลอกแคปชันพร้อมแฮชแท็ก 7 จังหวัดเรียบร้อยแล้วค่ะ!' : 'กรุณากด Ctrl+C เพื่อคัดลอกข้อความในกล่องค่ะ');
     });
     document.getElementById('btnShareLine').addEventListener('click', function () {
       window.open('https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl) + '&text=' + encodeURIComponent(p.title + ' ' + C.formatPriceShort(p.price)), '_blank');

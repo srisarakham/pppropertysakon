@@ -14,7 +14,7 @@
   <meta name="theme-color" content="#0f6b4e">
   <link rel="icon" type="image/jpeg" href="assets/images/logo-pp-propertysakon.jpg?v=1.7">
   <script>if(location.protocol==='http:'||location.protocol==='https:'){var l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.appendChild(l);}</script>
-  <link rel="stylesheet" href="css/pp-style.css?v=3.7">
+  <link rel="stylesheet" href="css/pp-style.css?v=4.2">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -251,8 +251,9 @@
 
       <div class="two-col">
         <div class="panel-card">
-          <h3 style="margin:0 0 12px;color:var(--brand-primary-dark);">🧱 ตารางเปรียบเทียบสเปกวัสดุก่อสร้าง 2 เกรด</h3>
-          <div style="overflow-x:auto;">
+          <h3 style="margin:0 0 10px;color:var(--brand-primary-dark);">🧱 ตารางเปรียบเทียบสเปกวัสดุก่อสร้าง 2 เกรด</h3>
+          <div class="spec-scroll-hint">↔️ ปัดซ้าย-ขวาเพื่ออ่านเทียบครบ 2 เกรด</div>
+          <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
             <table class="spec-table" id="buildSpecTable"></table>
           </div>
         </div>
@@ -307,7 +308,7 @@
             <a id="mapOpenGmaps" href="https://www.google.com/maps?q=17.1545,104.1348" target="_blank" rel="noopener" class="btn btn-outline btn-sm">🧭 เปิด Google Maps</a>
           </div>
           <div class="map-iframe-box">
-            <iframe id="isanMapIframe" title="แผนที่พื้นที่บริการ 7 จังหวัด" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=17.1545,104.1348&z=10&output=embed"></iframe>
+            <iframe id="isanMapIframe" title="แผนที่พื้นที่บริการ 7 จังหวัด" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=103.85%2C16.95%2C104.45%2C17.35&amp;layer=mapnik&amp;marker=17.1545%2C104.1348"></iframe>
           </div>
         </div>
       </div>
@@ -469,11 +470,12 @@
     <button type="button" class="btn btn-outline btn-sm" id="btnClearCompare">ล้าง</button>
   </div>
 
-  <!-- แถบปุ่มลอยด้านล่างมือถือติดนิ้วโป้ง -->
+  <!-- แถบปุ่มลอยด้านล่างมือถือติดนิ้วโป้ง (1 แถวเดียวมาตรฐานสากล สูง 58px) -->
   <div class="mobile-thumb-bar" id="mobileThumbBar">
-    <button type="button" class="btn btn-primary" id="mobCallBtn">📞 โทรด่วน</button>
-    <button type="button" class="btn btn-line" id="mobLineBtn">💬 ทัก LINE</button>
-    <button type="button" class="btn btn-gold" data-open-lead="viewing">📅 นัดดูทรัพย์</button>
+    <button type="button" class="btn btn-primary" id="mobCallBtn">📞 โทร</button>
+    <button type="button" class="btn btn-line" id="mobLineBtn">💬 LINE</button>
+    <button type="button" class="btn btn-gold" data-open-lead="viewing">📅 นัดดู</button>
+    <button type="button" class="btn btn-outline mob-tools-btn" id="mobToolsBtn" aria-expanded="false" aria-controls="ppFloatingDockBar">🧰 เสริม</button>
   </div>
 
   <!-- Modal รายละเอียดทรัพย์ -->
@@ -529,10 +531,10 @@
 
   <div class="toast" id="toastMsg" role="status" aria-live="polite"></div>
 
-  <script src="js/pp-data.js?v=3.8"></script>
-  <script src="js/pp-core.js?v=3.8"></script>
-  <script src="js/pp-poster.js?v=1.7"></script>
-  <script src="js/pp-app.js?v=3.5"></script>
-  <script src="js/pp-nav-scroll.js?v=3.6"></script>
+  <script src="js/pp-data.js?v=3.9"></script>
+  <script src="js/pp-core.js?v=3.9"></script>
+  <script src="js/pp-poster.js?v=3.9"></script>
+  <script src="js/pp-app.js?v=4.2"></script>
+  <script src="js/pp-nav-scroll.js?v=4.2"></script>
 </body>
 </html>

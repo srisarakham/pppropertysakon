@@ -238,11 +238,21 @@
 
   async function saveMediaToIDB(id, dataUrl) {
     const savedLocal = await saveMediaToLocalIDBOnly(id, dataUrl);
+    const safeKey = encodeURIComponent(sanitizeMediaKey(id));
+    // Tier 2 Localhost LAN Media Sync: เก็บลง Master Server เพื่อให้เครื่องอื่นในวง LAN ออฟไลน์เห็นรูปเดียวกัน
+    if (isLocalServerMode() && id && dataUrl) {
+      try {
+        await fetch('/api/media/' + safeKey, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl: dataUrl, savedAt: new Date().toISOString() })
+        });
+      } catch (e) {}
+    }
     // Tier 4 Cloud Media Sync: อัปโหลดรูป WebP ขึ้น Firebase Realtime Database เพื่อให้ทุกมือถือ/คอมเห็นรูปเดียวกัน 100%
     const fbBase = getFirebaseBaseUrl();
     if (fbBase && id && dataUrl) {
       try {
-        const safeKey = encodeURIComponent(sanitizeMediaKey(id));
         await fetch(fbBase + '/pppropertysakon_media/' + safeKey + '.json', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -273,11 +283,26 @@
     }
     if (localVal) return localVal;
 
+    const safeKey = encodeURIComponent(sanitizeMediaKey(id));
+    // Tier 2 Localhost LAN Media Fallback
+    if (isLocalServerMode() && id) {
+      try {
+        const resLan = await fetch('/api/media/' + safeKey);
+        if (resLan.ok) {
+          const payloadLan = await resLan.json();
+          const lanUrl = payloadLan && payloadLan.dataUrl;
+          if (lanUrl) {
+            saveMediaToLocalIDBOnly(id, lanUrl).catch(function () {});
+            return lanUrl;
+          }
+        }
+      } catch (e) {}
+    }
+
     // Tier 4 Cloud Media Fallback: ถ้าเครื่องนี้ยังไม่มีรูปใน IndexedDB ให้ดึงจาก Firebase Realtime Database แล้วแคชเก็บไว้
     const fbBase = getFirebaseBaseUrl();
     if (fbBase && id) {
       try {
-        const safeKey = encodeURIComponent(sanitizeMediaKey(id));
         const res = await fetch(fbBase + '/pppropertysakon_media/' + safeKey + '.json');
         if (res.ok) {
           const payload = await res.json();
@@ -673,7 +698,11 @@
     const encoded = encodeURIComponent(message || '');
     if (s.lineUrl && s.lineUrl.trim()) {
       const base = s.lineUrl.trim();
-      return base.indexOf('?') !== -1 ? base : base + (encoded ? '?text=' + encoded : '');
+      // รูปแบบ line.me/ti/p/ ไม่รองรับ ?text= (ต่อเฉพาะ oaMessage เท่านั้น เพื่อป้องกันเปิดเพี้ยนบน iOS/Android)
+      if (base.indexOf('oaMessage') !== -1 && base.indexOf('?') === -1 && encoded) {
+        return base + '?' + encoded;
+      }
+      return base;
     }
     if (s.lineId && s.lineId.trim()) {
       const rawId = s.lineId.trim();
@@ -684,6 +713,84 @@
       return 'https://line.me/ti/p/~' + encodeURIComponent(rawId);
     }
     return '';
+  }
+
+  // คัดลอกข้อความมาตรฐานสากล (ใช้ได้จริงทั้ง file:///, Localhost, HTTPS, Windows, iOS Safari, Android)
+  async function copyText(text) {
+    const val = String(text == null ? '' : text);
+    if (!val) return false;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(val);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, val.length); } catch (e) {}
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return Boolean(ok);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // ทดสอบการเชื่อมต่อและซิงก์ Firebase Realtime Database สดจากหน้าหลังบ้าน
+  async function testFirebaseSync(customUrl) {
+    const base = String(customUrl || getFirebaseBaseUrl(currentDB) || '').trim().replace(/\/+$/, '');
+    if (!base || base.indexOf('https://') !== 0) {
+      return { ok: false, status: 0, message: 'ยังไม่ได้ระบุลิงก์ Firebase Realtime Database URL (ต้องขึ้นต้นด้วย https://)' };
+    }
+    try {
+      const url = base + '/pppropertysakon_db.json';
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) {
+        return { ok: false, status: res.status, url: base, message: 'เชื่อมต่อไม่สำเร็จ (HTTP ' + res.status + ') กรุณาตรวจ Rules บน Firebase' };
+      }
+      const remote = await res.json();
+      if (remote && typeof remote === 'object') {
+        const normalized = normalizeLoadedDB(remote);
+        if (normalized.updatedAt && (!currentDB.updatedAt || normalized.updatedAt > currentDB.updatedAt)) {
+          currentDB = normalized;
+          try { localStorage.setItem(DB_LS_KEY, JSON.stringify(normalized)); } catch (e) {}
+          notifyListeners('firebase');
+        }
+        return {
+          ok: true,
+          status: res.status,
+          url: base,
+          propCount: Array.isArray(normalized.properties) ? normalized.properties.length : 0,
+          updatedAt: normalized.updatedAt || '-',
+          message: 'เชื่อมต่อและซิงก์ Firebase สำเร็จ 100%!'
+        };
+      }
+      // กรณีฐานข้อมูลเพิ่งเปิดใหม่ยังว่าง -> ส่งข้อมูลปัจจุบันขึ้นทันที
+      const putRes = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(currentDB)
+      });
+      return {
+        ok: putRes.ok,
+        status: putRes.status,
+        url: base,
+        propCount: Array.isArray(currentDB.properties) ? currentDB.properties.length : 0,
+        updatedAt: currentDB.updatedAt || '-',
+        message: putRes.ok ? 'เชื่อมต่อและส่งข้อมูลตั้งต้นขึ้น Firebase สำเร็จ 100%!' : ('ส่งข้อมูลไม่สำเร็จ (HTTP ' + putRes.status + ')')
+      };
+    } catch (e) {
+      return { ok: false, status: 0, url: base, message: 'เชื่อมต่ออินเทอร์เน็ตหรือ Firebase ไม่ได้: ' + (e && e.message ? e.message : 'Network error') };
+    }
   }
 
   function buildTelUrl(phone) {
@@ -795,6 +902,8 @@
     parseGoogleMapsInput: parseGoogleMapsInput,
     buildLineContactUrl: buildLineContactUrl,
     buildTelUrl: buildTelUrl,
+    copyText: copyText,
+    testFirebaseSync: testFirebaseSync,
     getFavorites: getFavorites,
     toggleFavorite: toggleFavorite,
     getCompareList: getCompareList,

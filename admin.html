@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>ระบบหลังบ้าน Admin — pp propertysakon | บ้านและที่ดิน พีพี พร็อพเพอร์ตี้ (สกลนคร)</title>
   <link rel="icon" type="image/jpeg" href="assets/images/logo-pp-propertysakon.jpg?v=1.7">
-  <link rel="stylesheet" href="css/pp-style.css?v=3.4">
+  <link rel="stylesheet" href="css/pp-style.css?v=4.2">
 </head>
 <body>
   <!-- หน้าล็อกอินแอดมินปลอดภัย -->
@@ -74,32 +74,34 @@
     <main class="admin-main">
       <!-- แท็บ 1: แดชบอร์ด & ตรวจสอบย้อนหลังตาม วัน/เดือน/ปี -->
       <section id="tab-dashboard" class="admin-tab-pane">
-        <div class="section-head" style="margin-bottom:14px;">
-          <div>
-            <h2 class="section-title">📊 แดชบอร์ดสรุปยอด &amp; ตรวจสอบย้อนหลังตาม วัน/เดือน/ปี</h2>
-            <p class="section-desc">กรองดูข้อมูลย้อนหลังรายวัน / รายเดือน / รายปี ส่งออก Excel หรือพิมพ์รายงาน A4 ได้ทันที</p>
+        <div class="admin-sticky-header">
+          <div class="section-head" style="margin-bottom:10px;">
+            <div>
+              <h2 class="section-title">📊 แดชบอร์ดสรุปยอด &amp; ตรวจสอบย้อนหลังตาม วัน/เดือน/ปี</h2>
+              <p class="section-desc">กรองดูข้อมูลย้อนหลังรายวัน / รายเดือน / รายปี ส่งออก Excel หรือพิมพ์รายงาน A4 ได้ทันที</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnQuickNewProp">➕ เพิ่มประกาศใหม่ทันที</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnExportReportCsv">📊 ส่งออก Excel (.csv)</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">🖨️ พิมพ์ A4</button>
+            </div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" id="btnQuickNewProp">➕ เพิ่มประกาศใหม่ทันที</button>
-            <button type="button" class="btn btn-outline btn-sm" id="btnExportReportCsv">📊 ส่งออก Excel (.csv)</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">🖨️ พิมพ์ A4</button>
-          </div>
-        </div>
 
-        <div class="filter-panel">
-          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;">
-            <div>
-              <label class="field-label" for="dashFromDate">จากวันที่ (วัน/เดือน/ปี)</label>
-              <input type="date" id="dashFromDate" class="input-ctrl">
+          <div class="filter-panel">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;">
+              <div>
+                <label class="field-label" for="dashFromDate">จากวันที่ (วัน/เดือน/ปี)</label>
+                <input type="date" id="dashFromDate" class="input-ctrl">
+              </div>
+              <div>
+                <label class="field-label" for="dashToDate">ถึงวันที่</label>
+                <input type="date" id="dashToDate" class="input-ctrl">
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" data-date-preset="today">วันนี้</button>
+              <button type="button" class="btn btn-outline btn-sm" data-date-preset="month">เดือนนี้</button>
+              <button type="button" class="btn btn-outline btn-sm" data-date-preset="year">ปีนี้</button>
+              <button type="button" class="btn btn-primary btn-sm" data-date-preset="all">ทั้งหมด</button>
             </div>
-            <div>
-              <label class="field-label" for="dashToDate">ถึงวันที่</label>
-              <input type="date" id="dashToDate" class="input-ctrl">
-            </div>
-            <button type="button" class="btn btn-outline btn-sm" data-date-preset="today">วันนี้</button>
-            <button type="button" class="btn btn-outline btn-sm" data-date-preset="month">เดือนนี้</button>
-            <button type="button" class="btn btn-outline btn-sm" data-date-preset="year">ปีนี้</button>
-            <button type="button" class="btn btn-primary btn-sm" data-date-preset="all">ทั้งหมด</button>
           </div>
         </div>
 
@@ -129,36 +131,38 @@
 
       <!-- แท็บ 2: จัดการประกาศทั้งหมด -->
       <section id="tab-properties" class="admin-tab-pane" style="display:none;">
-        <div class="section-head" style="margin-bottom:14px;">
-          <div>
-            <h2 class="section-title">🏡 จัดการประกาศทั้งหมด (ที่ดิน / บ้าน / รับสร้างบ้าน / เช่า)</h2>
-            <p class="section-desc">สลับสถานะ ปักหมุด คัดลอกประกาศ แชร์โซเชียล 1 คลิก หรือแก้ไข/ลบได้ทันที</p>
+        <div class="admin-sticky-header">
+          <div class="section-head" style="margin-bottom:10px;">
+            <div>
+              <h2 class="section-title">🏡 จัดการประกาศทั้งหมด (ที่ดิน / บ้าน / รับสร้างบ้าน / เช่า)</h2>
+              <p class="section-desc">สลับสถานะ ปักหมุด คัดลอกประกาศ แชร์โซเชียล 1 คลิก หรือแก้ไข/ลบได้ทันที</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnAddPropFromList">➕ เพิ่มประกาศใหม่</button>
+              <button type="button" class="btn btn-danger btn-sm" id="btnClearSampleProps">🧹 ลบข้อมูลตัวอย่างทั้งหมด</button>
+            </div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" id="btnAddPropFromList">➕ เพิ่มประกาศใหม่</button>
-            <button type="button" class="btn btn-danger btn-sm" id="btnClearSampleProps">🧹 ลบข้อมูลตัวอย่างทั้งหมด</button>
-          </div>
-        </div>
 
-        <div class="filter-panel">
-          <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;">
-            <input type="text" id="admSearchProp" class="input-ctrl" placeholder="ค้นหาด้วยชื่อแปลง รหัส อำเภอ จังหวัด...">
-            <select id="admFilterGroup" class="select-ctrl">
-              <option value="all">ทุกประเภท</option>
-              <option value="land">ที่ดิน</option>
-              <option value="house">บ้าน / อาคาร</option>
-              <option value="build">แบบรับสร้างบ้าน</option>
-              <option value="rent">ให้เช่า</option>
-            </select>
-            <select id="admFilterStatus" class="select-ctrl">
-              <option value="all">ทุกสถานะ</option>
-              <option value="available">พร้อมขาย</option>
-              <option value="reserved">ติดจอง</option>
-              <option value="sold">ขายแล้ว</option>
-              <option value="draft">ฉบับร่าง (Draft)</option>
-              <option value="hidden">ซ่อนชั่วคราว</option>
-            </select>
-            <select id="admFilterProv" class="select-ctrl"><option value="">ทุกจังหวัด</option></select>
+          <div class="filter-panel">
+            <div class="admin-prop-filter-grid">
+              <input type="text" id="admSearchProp" class="input-ctrl" placeholder="ค้นหาด้วยชื่อแปลง รหัส อำเภอ จังหวัด...">
+              <select id="admFilterGroup" class="select-ctrl">
+                <option value="all">ทุกประเภท</option>
+                <option value="land">ที่ดิน</option>
+                <option value="house">บ้าน / อาคาร</option>
+                <option value="build">แบบรับสร้างบ้าน</option>
+                <option value="rent">ให้เช่า</option>
+              </select>
+              <select id="admFilterStatus" class="select-ctrl">
+                <option value="all">ทุกสถานะ</option>
+                <option value="available">พร้อมขาย</option>
+                <option value="reserved">ติดจอง</option>
+                <option value="sold">ขายแล้ว</option>
+                <option value="draft">ฉบับร่าง (Draft)</option>
+                <option value="hidden">ซ่อนชั่วคราว</option>
+              </select>
+              <select id="admFilterProv" class="select-ctrl"><option value="">ทุกจังหวัด</option></select>
+            </div>
           </div>
         </div>
 
@@ -181,12 +185,14 @@
 
       <!-- แท็บ 3: เพิ่ม / แก้ไขประกาศ (พร้อม Multi-Upload รูปไม่จำกัด WebP) -->
       <section id="tab-editor" class="admin-tab-pane" style="display:none;">
-        <div class="section-head" style="margin-bottom:14px;">
-          <div>
-            <h2 class="section-title" id="editorHeading">➕ เพิ่มประกาศใหม่ (ที่ดิน / บ้าน / รับสร้างบ้าน)</h2>
-            <p class="section-desc">กรอกง่ายทั้งมือถือและคอมพิวเตอร์ • ย่อและแปลงรูปเป็น WebP คมชัดไม่จำกัดอัตโนมัติ</p>
+        <div class="admin-sticky-header">
+          <div class="section-head" style="margin-bottom:0;">
+            <div>
+              <h2 class="section-title" id="editorHeading">➕ เพิ่มประกาศใหม่ (ที่ดิน / บ้าน / รับสร้างบ้าน)</h2>
+              <p class="section-desc">กรอกง่ายทั้งมือถือและคอมพิวเตอร์ • ย่อและแปลงรูปเป็น WebP คมชัดไม่จำกัดอัตโนมัติ</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btnCancelEdit">← กลับหน้ารายการ</button>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" id="btnCancelEdit">← กลับหน้ารายการ</button>
         </div>
 
         <form id="propEditorForm" class="panel-card" style="display:grid;gap:16px;">
@@ -349,18 +355,20 @@
 
       <!-- แท็บ 4: รายชื่อลูกค้าสนใจ / นัดดูทรัพย์ / ฝากขาย -->
       <section id="tab-leads" class="admin-tab-pane" style="display:none;">
-        <div class="section-head" style="margin-bottom:14px;">
-          <div>
-            <h2 class="section-title">👥 รายชื่อลูกค้าสนใจ • นัดดูทรัพย์ • ฝากขาย • ขอใบเสนอราคา</h2>
-            <p class="section-desc">กรองดูย้อนหลังตาม วัน/เดือน/ปี ปรับสถานะติดตาม หรือส่งออก Excel ได้ทันที</p>
+        <div class="admin-sticky-header">
+          <div class="section-head" style="margin-bottom:10px;">
+            <div>
+              <h2 class="section-title">👥 รายชื่อลูกค้าสนใจ • นัดดูทรัพย์ • ฝากขาย • ขอใบเสนอราคา</h2>
+              <p class="section-desc">กรองดูย้อนหลังตาม วัน/เดือน/ปี ปรับสถานะติดตาม หรือส่งออก Excel ได้ทันที</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btnExportLeadsCsv">📊 ส่งออกรายชื่อลูกค้า (.csv)</button>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" id="btnExportLeadsCsv">📊 ส่งออกรายชื่อลูกค้า (.csv)</button>
-        </div>
-        <div class="filter-panel">
-          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;">
-            <div><label class="field-label" for="leadFromDate">จากวันที่</label><input type="date" id="leadFromDate" class="input-ctrl"></div>
-            <div><label class="field-label" for="leadToDate">ถึงวันที่</label><input type="date" id="leadToDate" class="input-ctrl"></div>
-            <div><label class="field-label" for="leadSearchTxt">ค้นชื่อ/เบอร์/รหัส</label><input type="text" id="leadSearchTxt" class="input-ctrl" placeholder="ค้นหาลูกค้า..."></div>
+          <div class="filter-panel">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;">
+              <div><label class="field-label" for="leadFromDate">จากวันที่</label><input type="date" id="leadFromDate" class="input-ctrl"></div>
+              <div><label class="field-label" for="leadToDate">ถึงวันที่</label><input type="date" id="leadToDate" class="input-ctrl"></div>
+              <div><label class="field-label" for="leadSearchTxt">ค้นชื่อ/เบอร์/รหัส</label><input type="text" id="leadSearchTxt" class="input-ctrl" placeholder="ค้นหาลูกค้า..."></div>
+            </div>
           </div>
         </div>
         <div class="admin-table-wrap">
@@ -383,10 +391,12 @@
 
       <!-- แท็บ 5: ตั้งค่าร้าน & 6 ช่องทางติดต่อ + โทนสี + โลโก้ + ทีมขาย + Cloud -->
       <section id="tab-settings" class="admin-tab-pane" style="display:none;">
-        <div class="section-head" style="margin-bottom:14px;">
-          <div>
-            <h2 class="section-title">⚙️ ตั้งค่าร้าน • 6 ช่องทางติดต่อ • โลโก้ • โทนสี • ซิงก์ Cloud</h2>
-            <p class="section-desc">กรอกข้อมูลทั้ง 6 ช่องทางเมื่อพร้อม — บันทึกแล้วหน้าเว็บลูกค้า ปุ่มโทร/LINE และโปสเตอร์โซเชียลอัปเดตทันที 100%</p>
+        <div class="admin-sticky-header">
+          <div class="section-head" style="margin-bottom:0;">
+            <div>
+              <h2 class="section-title">⚙️ ตั้งค่าร้าน • 6 ช่องทางติดต่อ • โลโก้ • โทนสี • ซิงก์ Cloud</h2>
+              <p class="section-desc">กรอกข้อมูลทั้ง 6 ช่องทางเมื่อพร้อม — บันทึกแล้วหน้าเว็บลูกค้า ปุ่มโทร/LINE และโปสเตอร์โซเชียลอัปเดตทันที 100%</p>
+            </div>
           </div>
         </div>
         <form id="settingsForm" style="display:grid;gap:18px;">
@@ -465,19 +475,23 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;">
               <button type="submit" class="btn btn-primary">💾 บันทึกการตั้งค่าทั้งหมด</button>
+              <button type="button" class="btn btn-sky" id="btnTestFbSync">🔄 ทดสอบซิงก์ Firebase ทันที</button>
               <button type="button" class="btn btn-gold" id="btnBackupJson">⬇️ สำรองฐานข้อมูลทั้งหมด (.json)</button>
               <label class="btn btn-outline" style="cursor:pointer;">⬆️ กู้คืนข้อมูลจากไฟล์ (.json)<input type="file" id="restoreJsonInput" accept=".json" style="display:none;"></label>
             </div>
+            <div id="fbSyncStatusBox" style="display:none;margin-top:12px;padding:10px 14px;border-radius:10px;border:1.5px solid #10b981;font-size:14px;"></div>
           </div>
         </form>
       </section>
 
       <!-- แท็บ 6: ถังขยะกู้คืน 30 วัน & Audit Log -->
       <section id="tab-trash" class="admin-tab-pane" style="display:none;">
-        <div class="section-head" style="margin-bottom:14px;">
-          <div>
-            <h2 class="section-title">🗑️ ถังขยะพักรายการ (กู้คืนได้ 30 วัน) &amp; ประวัติการใช้งาน (Audit Log)</h2>
-            <p class="section-desc">ป้องกันการลบพลาด 100% — กู้คืนได้ใน 1 คลิก หรือลบถาวรเฉพาะ Admin สูงสุด</p>
+        <div class="admin-sticky-header">
+          <div class="section-head" style="margin-bottom:0;">
+            <div>
+              <h2 class="section-title">🗑️ ถังขยะพักรายการ (กู้คืนได้ 30 วัน) &amp; ประวัติการใช้งาน (Audit Log)</h2>
+              <p class="section-desc">ป้องกันการลบพลาด 100% — กู้คืนได้ใน 1 คลิก หรือลบถาวรเฉพาะ Admin สูงสุด</p>
+            </div>
           </div>
         </div>
         <div class="panel-card" style="margin-bottom:18px;">
@@ -533,10 +547,10 @@
 
   <div class="toast" id="toastMsg" role="status" aria-live="polite"></div>
 
-  <script src="js/pp-data.js?v=3.8"></script>
-  <script src="js/pp-core.js?v=3.8"></script>
-  <script src="js/pp-poster.js?v=1.7"></script>
-  <script src="js/pp-admin.js?v=3.4"></script>
-  <script src="js/pp-nav-scroll.js?v=3.2"></script>
+  <script src="js/pp-data.js?v=3.9"></script>
+  <script src="js/pp-core.js?v=3.9"></script>
+  <script src="js/pp-poster.js?v=3.9"></script>
+  <script src="js/pp-admin.js?v=3.9"></script>
+  <script src="js/pp-nav-scroll.js?v=4.2"></script>
 </body>
 </html>
