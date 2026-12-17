@@ -219,14 +219,14 @@
             '<p class="pp-exec-desc">' +
               'ศูนย์รวมซื้อ-ขายที่ดิน บ้านเดี่ยว อาคารพาณิชย์ และรับสร้างบ้านครบวงจร<br>' +
               '<span class="pp-exec-desc-strong">คัดสรรทำเลคุณภาพ ตรวจโฉนดจริง 100% ดูแลครบจบถึงวันโอน</span><br>' +
-              'ครอบคลุมสกลนคร นครพนม มุกดาหาร อุดรธานี กาฬสินธุ์ ร้อยเอ็ด และขอนแก่น' +
+              'ครอบคลุมครบทุก 18 อำเภอ จังหวัดสกลนคร' +
             '</p>' +
             '<div class="pp-exec-owner-badge">' + svgUser + '<span>ผู้ติดต่อประสานงาน: <strong>' + C.escapeHtml(s.contactNames || 'คุณต้น , คุณสไปร์ท') + '</strong></span></div>' +
           '</div>' +
           '<div>' +
             '<h4 class="pp-exec-col-title">บริการของเรา</h4>' +
             '<ul class="pp-exec-links">' +
-              '<li><a href="#listingsSection">ซื้อ-ขายที่ดิน 7 จังหวัดอีสาน</a></li>' +
+              '<li><a href="#listingsSection">ซื้อ-ขายที่ดิน จ.สกลนคร</a></li>' +
               '<li><a href="#listingsSection">ซื้อ-ขายบ้านเดี่ยว / อาคารพาณิชย์</a></li>' +
               '<li><a href="#builderSection">บริการรับสร้างบ้านครบวงจร</a></li>' +
               '<li><a href="#toolsSection">เครื่องคำนวณผ่อนบ้าน &amp; แปลงที่ดิน</a></li>' +
@@ -291,28 +291,42 @@
       qrImg.src = P.createQrDataUrl('https://' + (s.domain || 'www.pppropertysakon.website') + '/', 200);
     }
 
-    // Populate province dropdowns
+    // Populate province & Sakon Nakhon 18-district dropdowns (v4.7)
     const provinces = C.getAllProvinces(s);
+    const sakonDists = Object.keys((D.PROVINCES_DATA['สกลนคร'] && D.PROVINCES_DATA['สกลนคร'].districts) || {});
+    const heroDistSel = document.getElementById('heroDistrict');
+    if (heroDistSel) {
+      const prevD = heroDistSel.value;
+      heroDistSel.innerHTML = '<option value="">ทุกอำเภอ (' + sakonDists.length + ' อำเภอ)</option>' +
+        sakonDists.map(function (d) { return '<option value="' + C.escapeHtml(d) + '">อ.' + C.escapeHtml(d) + '</option>'; }).join('');
+      if (prevD && sakonDists.indexOf(prevD) !== -1) heroDistSel.value = prevD;
+    }
     const fillProv = function (id, includeAll) {
       const sel = document.getElementById(id);
-      if (!sel) return;
+      if (!sel || sel.tagName !== 'SELECT') return;
       const prev = sel.value;
-      let html = includeAll ? '<option value="">ทุกจังหวัด (7 จังหวัดอีสาน)</option>' : '';
+      let html = (includeAll && provinces.length > 1) ? '<option value="">ทุกจังหวัด</option>' : '';
       provinces.forEach(function (p) {
-        html += '<option value="' + C.escapeHtml(p) + '">' + C.escapeHtml(p) + (p === 'สกลนคร' ? ' ★ (หลัก)' : '') + '</option>';
+        html += '<option value="' + C.escapeHtml(p) + '">' + (p === 'สกลนคร' ? 'จ.สกลนคร' : C.escapeHtml(p)) + '</option>';
       });
       sel.innerHTML = html;
       if (prev && provinces.indexOf(prev) !== -1) sel.value = prev;
+      else if (provinces.indexOf('สกลนคร') !== -1) sel.value = 'สกลนคร';
     };
-    fillProv('heroProvince', true);
-    fillProv('fltProvince', true);
+    fillProv('fltProvince', false);
     fillProv('leadProvince', false);
+    populateDistricts(document.getElementById('fltProvince')?.value || 'สกลนคร');
+    if (state.district) {
+      const fltD = document.getElementById('fltDistrict');
+      if (fltD) fltD.value = state.district;
+    }
 
-    // Footer provinces
+    // Footer zones (6 โซนทำเลเด่น จ.สกลนคร)
     const fp = document.getElementById('footerProvinces');
     if (fp) {
-      fp.innerHTML = provinces.map(function (p) {
-        return '<button type="button" class="chip" data-footer-prov="' + C.escapeHtml(p) + '" style="padding:4px 10px;font-size:13px;">' + C.escapeHtml(p) + '</button>';
+      const zones = (D.PROVINCES_DATA['สกลนคร'] && D.PROVINCES_DATA['สกลนคร'].featuredDistricts) || [];
+      fp.innerHTML = zones.map(function (z) {
+        return '<button type="button" class="chip" data-footer-dist="' + C.escapeHtml(z.district) + '" style="padding:4px 10px;font-size:13px;">📍 ' + C.escapeHtml(z.district) + '</button>';
       }).join('');
     }
   }
@@ -460,7 +474,8 @@
 
     const summary = document.getElementById('resultsSummaryText');
     if (summary) {
-      summary.textContent = 'พบทั้งหมด ' + filtered.length + ' รายการ' + (state.province ? ' ในจังหวัด' + state.province : ' ครอบคลุม 7 จังหวัดอีสาน');
+      summary.textContent = 'พบทั้งหมด ' + filtered.length + ' รายการ' +
+        (state.district ? ' ใน อ.' + state.district + ' จ.สกลนคร' : ' ครอบคลุม จ.สกลนคร (ครบ 18 อำเภอ)');
     }
 
     const grid = document.getElementById('propertiesGrid');
@@ -511,16 +526,49 @@
     const grid = document.getElementById('provinceTilesGrid');
     if (!grid) return;
     const active = getActiveProperties();
-    const provs = Object.keys(D.PROVINCES_DATA);
-    grid.innerHTML = provs.map(function (p) {
-      const info = D.PROVINCES_DATA[p];
-      const cnt = active.filter(function (x) { return x.province === p; }).length;
-      const isActive = state.province === p;
-      return '<div class="prov-tile ' + (isActive ? 'active' : '') + '" data-map-prov="' + C.escapeHtml(p) + '">' +
-        '<div class="prov-tile-head"><span>📍 ' + C.escapeHtml(p) + (info.isPrimary ? ' ★' : '') + '</span><span class="badge badge-green">' + cnt + ' รายการ</span></div>' +
-        '<div class="prov-tile-sub">' + C.escapeHtml((info.hotZones || []).slice(0, 3).join(' • ')) + '</div>' +
+    const skn = D.PROVINCES_DATA['สกลนคร'] || {};
+    const zones = skn.featuredDistricts || [];
+    grid.innerHTML = zones.map(function (z) {
+      const cnt = active.filter(function (x) { return x.district === z.district; }).length;
+      const isActive = state.district === z.district;
+      return '<div class="prov-tile ' + (isActive ? 'active' : '') + '" data-map-dist="' + C.escapeHtml(z.district) + '">' +
+        '<div class="prov-tile-head"><span>📍 ' + C.escapeHtml(z.label) + (z.isPrimary ? ' ★' : '') + '</span><span class="badge badge-green">' + cnt + ' รายการ</span></div>' +
+        '<div class="prov-tile-sub">' + C.escapeHtml(z.sub || '') + '</div>' +
       '</div>';
     }).join('');
+  }
+
+  function focusDistrictMap(distName) {
+    const skn = D.PROVINCES_DATA['สกลนคร'] || { lat: 17.1545, lng: 104.1348, featuredDistricts: [] };
+    const z = (skn.featuredDistricts || []).find(function (x) { return x.district === distName; });
+    const lat = z ? z.lat : skn.lat;
+    const lng = z ? z.lng : skn.lng;
+    const label = z ? ('📍 อ.' + z.district + ' จ.สกลนคร') : '📍 แผนที่จังหวัดสกลนคร (ครบ 18 อำเภอ)';
+    const iframe = document.getElementById('isanMapIframe');
+    const title = document.getElementById('mapActiveTitle');
+    const link = document.getElementById('mapOpenGmaps');
+    const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+    if (iframe) {
+      const box = iframe.parentElement;
+      const oldOff = box ? box.querySelector('.pp-offline-map-card') : null;
+      if (isOffline) {
+        iframe.style.display = 'none';
+        if (box && !oldOff) {
+          const card = document.createElement('div');
+          card.className = 'pp-offline-map-card';
+          card.innerHTML = '<div style="font-size:34px;margin-bottom:6px;">🗺️</div><strong>โหมดออฟไลน์ (ไม่มีอินเทอร์เน็ต)</strong><div style="font-size:14.5px;color:#334155;margin:4px 0 10px;">พิกัดพื้นที่ ' + C.escapeHtml(label) + ': ' + lat + ', ' + lng + '</div><div style="font-size:13.5px;color:#0f6b4e;">เมื่อเชื่อมต่ออินเทอร์เน็ต แผนที่จริงจะแสดงให้อัตโนมัติค่ะ</div>';
+          box.appendChild(card);
+        } else if (oldOff) {
+          oldOff.querySelector('div:nth-child(3)').textContent = 'พิกัดพื้นที่ ' + label + ': ' + lat + ', ' + lng;
+        }
+      } else {
+        if (oldOff) oldOff.remove();
+        iframe.style.display = '';
+        iframe.src = buildOsmEmbedUrl(lat, lng, z ? 0.14 : 0.24);
+      }
+    }
+    if (title) title.textContent = label;
+    if (link) link.href = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
   }
 
   function buildOsmEmbedUrl(lat, lng, delta) {
@@ -793,7 +841,7 @@
     body.innerHTML =
       '<div class="two-col">' +
         '<div>' +
-          '<label class="field-label">📝 แคปชันพร้อมโพสต์ Facebook / LINE / TikTok / Marketplace (ครบแฮชแท็ก 7 จังหวัด)</label>' +
+          '<label class="field-label">📝 แคปชันพร้อมโพสต์ Facebook / LINE / TikTok / Marketplace (ครบแฮชแท็ก จ.สกลนคร)</label>' +
           '<textarea id="shareCaptionBox" class="textarea-ctrl" rows="12" style="font-size:14.5px;">' + C.escapeHtml(caption) + '</textarea>' +
           '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">' +
             '<button type="button" class="btn btn-primary btn-sm" id="btnCopyCaption">📋 คัดลอกแคปชัน 1 คลิก</button>' +
@@ -833,7 +881,7 @@
     document.getElementById('btnCopyCaption').addEventListener('click', async function () {
       const txt = document.getElementById('shareCaptionBox').value;
       const ok = await C.copyText(txt);
-      showToast(ok ? 'คัดลอกแคปชันพร้อมแฮชแท็ก 7 จังหวัดเรียบร้อยแล้วค่ะ!' : 'กรุณากด Ctrl+C เพื่อคัดลอกข้อความในกล่องค่ะ');
+      showToast(ok ? 'คัดลอกแคปชันพร้อมแฮชแท็ก จ.สกลนคร เรียบร้อยแล้วค่ะ!' : 'กรุณากด Ctrl+C เพื่อคัดลอกข้อความในกล่องค่ะ');
     });
     document.getElementById('btnShareLine').addEventListener('click', function () {
       window.open('https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl) + '&text=' + encodeURIComponent(p.title + ' ' + C.formatPriceShort(p.price)), '_blank');
@@ -922,15 +970,18 @@
     state.keyword = '';
     state.quickFilter = '';
     state.favOnly = false;
-    document.getElementById('fltProvince').value = '';
-    populateDistricts('');
+    const fltProvEl = document.getElementById('fltProvince');
+    if (fltProvEl) fltProvEl.value = 'สกลนคร';
+    const heroDistEl = document.getElementById('heroDistrict');
+    if (heroDistEl) heroDistEl.value = '';
+    populateDistricts('สกลนคร');
     document.getElementById('fltMaxPrice').value = '';
     document.getElementById('fltSort').value = 'pinned';
     document.getElementById('fltKeyword').value = '';
     document.querySelectorAll('#groupTabs .tab-pill').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-group') === 'all');
     });
-    document.querySelectorAll('#quickChipsRow .chip').forEach(function (c) { c.classList.remove('active'); });
+    focusDistrictMap('');
     renderListings();
   }
 
@@ -1021,16 +1072,37 @@
         showToast('เพิ่ม/อัปเดตในรายการเปรียบเทียบแล้วค่ะ (เลือกได้สูงสุด 3 รายการ)');
         return;
       }
+      const md = ev.target.closest('[data-map-dist], [data-footer-dist]');
+      if (md) {
+        const dist = md.getAttribute('data-map-dist') || md.getAttribute('data-footer-dist');
+        const toggleOff = md.hasAttribute('data-map-dist') && state.district === dist;
+        state.province = 'สกลนคร';
+        state.district = toggleOff ? '' : dist;
+        state.subdistrict = '';
+        focusDistrictMap(state.district);
+        const fltProvEl = document.getElementById('fltProvince');
+        if (fltProvEl) fltProvEl.value = 'สกลนคร';
+        populateDistricts('สกลนคร');
+        const fltDistEl = document.getElementById('fltDistrict');
+        if (fltDistEl) fltDistEl.value = state.district;
+        if (state.district) populateSubdistricts('สกลนคร', state.district);
+        renderListings();
+        if (md.hasAttribute('data-footer-dist')) {
+          document.getElementById('listingsSection')?.scrollIntoView({ behavior: 'smooth' });
+        }
+        return;
+      }
       const mp = ev.target.closest('[data-map-prov], [data-footer-prov]');
       if (mp) {
         const prov = mp.getAttribute('data-map-prov') || mp.getAttribute('data-footer-prov');
         focusProvinceMap(prov);
         state.province = prov;
-        document.getElementById('fltProvince').value = prov;
+        const fltProvEl = document.getElementById('fltProvince');
+        if (fltProvEl) fltProvEl.value = prov;
         populateDistricts(prov);
         renderListings();
         if (mp.hasAttribute('data-footer-prov')) {
-          document.getElementById('listingsSection').scrollIntoView({ behavior: 'smooth' });
+          document.getElementById('listingsSection')?.scrollIntoView({ behavior: 'smooth' });
         }
         return;
       }
@@ -1059,16 +1131,23 @@
 
     document.getElementById('btnHeroSearch')?.addEventListener('click', function () {
       state.group = document.getElementById('heroGroup').value;
-      state.province = document.getElementById('heroProvince').value;
+      state.province = 'สกลนคร';
+      state.district = document.getElementById('heroDistrict')?.value || '';
+      state.subdistrict = '';
       state.maxPrice = document.getElementById('heroBudget').value;
       state.keyword = document.getElementById('heroKeyword').value.trim();
-      document.getElementById('fltProvince').value = state.province;
-      populateDistricts(state.province);
+      const fltProvEl = document.getElementById('fltProvince');
+      if (fltProvEl) fltProvEl.value = 'สกลนคร';
+      populateDistricts('สกลนคร');
+      const fltDistEl = document.getElementById('fltDistrict');
+      if (fltDistEl) fltDistEl.value = state.district;
+      if (state.district) populateSubdistricts('สกลนคร', state.district);
       document.getElementById('fltMaxPrice').value = state.maxPrice;
       document.getElementById('fltKeyword').value = state.keyword;
       document.querySelectorAll('#groupTabs .tab-pill').forEach(function (b) {
         b.classList.toggle('active', b.getAttribute('data-group') === state.group);
       });
+      if (state.district) focusDistrictMap(state.district);
       renderListings();
       document.getElementById('listingsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -1104,7 +1183,8 @@
     document.getElementById('fltDistrict')?.addEventListener('change', function (e) {
       state.district = e.target.value;
       state.subdistrict = '';
-      populateSubdistricts(state.province, state.district);
+      populateSubdistricts(state.province || 'สกลนคร', state.district);
+      focusDistrictMap(state.district);
       renderListings();
     });
     document.getElementById('fltSubdistrict')?.addEventListener('change', function (e) {

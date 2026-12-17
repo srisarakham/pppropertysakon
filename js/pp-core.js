@@ -13,13 +13,7 @@
   const IDB_STORE = 'images';
 
   const PROVINCE_CODES = {
-    'สกลนคร': 'SKN',
-    'นครพนม': 'NKP',
-    'มุกดาหาร': 'MDH',
-    'อุดรธานี': 'UDN',
-    'กาฬสินธุ์': 'KSN',
-    'ร้อยเอ็ด': 'RET',
-    'ขอนแก่น': 'KKN'
+    'สกลนคร': 'SKN'
   };
 
   function deepClone(obj) {
@@ -522,6 +516,33 @@
         return true;
       });
       out.samplesTrimmedV45 = true;
+    }
+    // Smart Update ข้อความตัวอย่างแบบบ้าน & ตั้งค่าเริ่มต้นให้โฟกัสเฉพาะ จ.สกลนคร (ไม่กระทบประกาศจริงของลูกค้าเด็ดขาด!)
+    if (!out.sakonOnlyV47) {
+      if (out.settings) {
+        if (out.settings.taglineTh && out.settings.taglineTh.indexOf('7 จังหวัด') !== -1) {
+          out.settings.taglineTh = def.settings.taglineTh;
+        }
+        if (out.settings.taglineEn && out.settings.taglineEn.indexOf('7 Isan') !== -1) {
+          out.settings.taglineEn = def.settings.taglineEn;
+        }
+        if (Array.isArray(out.settings.salesTeam)) {
+          out.settings.salesTeam.forEach(function (m) {
+            if (m && m.area && m.area.indexOf('7 จังหวัด') !== -1) m.area = 'จ.สกลนคร (ครบ 18 อำเภอ)';
+          });
+        }
+      }
+      out.properties.forEach(function (p) {
+        if (p && p.isSample === true && p.id === 'prop-skn-004') {
+          p.badges = (p.badges || []).map(function (b) { return b === 'รับสร้าง 7 จังหวัด' ? 'รับสร้างทั่วสกลนคร' : b; });
+          if (p.zoneTag && p.zoneTag.indexOf('7 จังหวัด') !== -1) p.zoneTag = 'รับสร้างครบ 18 อำเภอ จ.สกลนคร';
+          if (p.roadType && p.roadType.indexOf('6 จังหวัด') !== -1) p.roadType = 'บริการสำรวจหน้างานฟรีทั่ว จ.สกลนคร ครบ 18 อำเภอ';
+          p.nearby = (p.nearby || []).map(function (n) {
+            return n.indexOf('นครพนม') !== -1 ? 'รับสร้างจริงครบทั้ง 18 อำเภอ จังหวัดสกลนคร (เมืองสกลนคร, สว่างแดนดิน, พังโคน, วานรนิวาส, พรรณานิคม, ภูพาน ฯลฯ)' : n;
+          });
+        }
+      });
+      out.sakonOnlyV47 = true;
     }
     out.articles = out.articles ? toCleanArray(out.articles, def.articles) : def.articles;
     out.auditLogs = out.auditLogs ? toCleanArray(out.auditLogs, def.auditLogs) : def.auditLogs;

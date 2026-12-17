@@ -695,9 +695,9 @@
         '<td class="col-center col-nowrap"><span class="usr-pin-mask" data-real-pin="' + C.escapeHtml(u.pin) + '">••••••</span> <button type="button" class="btn btn-outline btn-sm" style="padding:2px 6px;font-size:12px;" data-reveal-pin="1" title="แสดง/ซ่อนรหัส">👁️</button></td>' +
         '<td class="col-center col-nowrap"><span class="badge ' + meta.badgeClass + '">' + C.escapeHtml(meta.label) + '</span></td>' +
         '<td class="col-center col-nowrap">' + (isActive ? '<span class="badge badge-green">🟢 เปิดใช้</span>' : '<span class="badge badge-red">🔴 ระงับ</span>') + '</td>' +
-        '<td class="col-center col-nowrap"><div class="user-action-row" style="justify-content:center;">' +
+        '<td class="col-center col-nowrap"><div class="user-action-grid">' +
           '<button type="button" class="btn btn-act-edit btn-sm" data-ed-user="' + u.id + '">✏️ แก้ไข</button>' +
-          '<button type="button" class="btn btn-outline btn-sm" data-toggle-user="' + u.id + '">' + (isActive ? '⏸️ ระงับ' : '▶️ เปิดใช้') + '</button>' +
+          '<button type="button" class="btn ' + (isActive ? 'btn-act-pause' : 'btn-act-resume') + ' btn-sm" data-toggle-user="' + u.id + '">' + (isActive ? '⏸️ ระงับ' : '▶️ เปิดใช้') + '</button>' +
           '<button type="button" class="btn btn-act-del btn-sm" data-del-user="' + u.id + '">🗑️ ลบ</button>' +
         '</div></td>' +
       '</tr>';
@@ -854,7 +854,7 @@
     body.innerHTML =
       '<div class="two-col">' +
         '<div>' +
-          '<label class="field-label">📝 แคปชันพร้อมโพสต์ 7 จังหวัด (1 คลิก)</label>' +
+          '<label class="field-label">📝 แคปชันพร้อมโพสต์ จ.สกลนคร (1 คลิก)</label>' +
           '<textarea id="admCapBox" class="textarea-ctrl" rows="11" style="font-size:14px;">' + C.escapeHtml(caption) + '</textarea>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
             '<button type="button" class="btn btn-primary btn-sm" id="admCopyCap">📋 คัดลอกแคปชัน</button>' +
@@ -1604,14 +1604,14 @@
           '<p class="pp-exec-desc">' +
             'ศูนย์รวมซื้อ-ขายที่ดิน บ้านเดี่ยว อาคารพาณิชย์ และรับสร้างบ้านครบวงจร<br>' +
             '<span class="pp-exec-desc-strong">คัดสรรทำเลคุณภาพ ตรวจโฉนดจริง 100% ดูแลครบจบถึงวันโอน</span><br>' +
-            'ครอบคลุมจังหวัดสกลนคร และพื้นที่ภาคอีสาน 7 จังหวัด' +
+            'ครอบคลุมครบทุก 18 อำเภอ จังหวัดสกลนคร' +
           '</p>' +
           '<div class="pp-exec-owner-badge">' + svgUser + '<span>ผู้ติดต่อประสานงาน: <strong>' + C.escapeHtml(s.contactNames || 'คุณต้น , คุณสไปร์ท') + '</strong></span></div>' +
         '</div>' +
         '<div>' +
           '<h4 class="pp-exec-col-title">บริการของเรา</h4>' +
           '<ul class="pp-exec-links">' +
-            '<li><a href="index.html#listingsSection">ซื้อ-ขายที่ดิน 7 จังหวัดอีสาน</a></li>' +
+            '<li><a href="index.html#listingsSection">ซื้อ-ขายที่ดิน จ.สกลนคร</a></li>' +
             '<li><a href="index.html#listingsSection">ซื้อ-ขายบ้านเดี่ยว / อาคารพาณิชย์</a></li>' +
             '<li><a href="index.html#builderSection">บริการรับสร้างบ้านครบวงจร</a></li>' +
             '<li><a href="index.html#toolsSection">เครื่องคำนวณผ่อนบ้าน &amp; แปลงที่ดิน</a></li>' +
