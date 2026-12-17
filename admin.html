@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="eco-green">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>ระบบหลังบ้าน Admin — pp propertysakon | บ้านและที่ดิน พีพี พร็อพเพอร์ตี้ (สกลนคร)</title>
+  <link rel="icon" type="image/jpeg" href="assets/images/logo-pp-propertysakon.jpg?v=1.7">
+  <link rel="stylesheet" href="css/pp-style.css?v=3.4">
+</head>
+<body>
+  <!-- หน้าล็อกอินแอดมินปลอดภัย -->
+  <div id="adminLoginScreen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#0a4d38 0%,#0f6b4e 55%,#e7f6f0 100%);">
+    <div class="panel-card admin-login-card" style="max-width:460px;width:100%;border-top:6px solid var(--brand-accent);box-shadow:var(--shadow-lg);">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+        <div id="loginLogoWrap" class="brand-logo-wrap"></div>
+        <div>
+          <div class="brand-slug-lux">pp propertysakon</div>
+          <h1 style="margin:2px 0 0;font-size:16px;color:var(--brand-primary-dark);">ระบบหลังบ้านแอดมิน (Admin)</h1>
+          <div class="admin-login-domain" style="font-size:13px;color:var(--text-muted);">www.pppropertysakon.website</div>
+        </div>
+      </div>
+      <div class="admin-login-pin-box" style="background:var(--brand-primary-light);border:1.5px solid var(--border-strong);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:14px;">
+        <div>🔑 <strong>รหัส PIN เริ่มต้น (เปลี่ยนเองได้ในหน้าตั้งค่า):</strong></div>
+        <div>• เจ้าของระบบ Admin สูงสุด: <code>1612</code> (แก้ไข/ลบ/ตั้งค่าได้ทั้งหมด)</div>
+        <div>• ทีมขาย/นายหน้า: <code>0000</code> (เพิ่ม/แก้ไขประกาศได้ ห้ามลบถาวร)</div>
+      </div>
+      <form id="adminLoginForm" style="display:grid;gap:12px;">
+        <div>
+          <label class="field-label" for="loginRole">เลือกสิทธิ์เข้าใช้งาน</label>
+          <select id="loginRole" class="select-ctrl">
+            <option value="admin">👑 เจ้าของระบบ (Admin สูงสุด)</option>
+            <option value="staff">👤 ทีมขาย / นายหน้าลูกทีม</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="loginPin">กรอกรหัส PIN</label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="password" id="loginPin" class="input-ctrl" style="flex:1;" placeholder="กรอกรหัส PIN เช่น 1612" required autocomplete="off">
+            <button type="button" class="btn btn-outline btn-sm" id="btnTogglePinVis" title="แสดง/ซ่อนรหัส PIN" onclick="(function(b){var i=document.getElementById('loginPin');if(!i)return;i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁️ แสดง':'🙈 ซ่อน';})(this)">👁️ แสดง</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">🔓 เข้าสู่ระบบหลังบ้าน</button>
+        <a href="index.html" class="btn btn-outline" style="width:100%;">← กลับไปหน้าเว็บลูกค้า</a>
+      </form>
+    </div>
+  </div>
+
+  <!-- พื้นที่ทำงานหลังบ้านเต็มระบบ -->
+  <div id="adminWorkspace" class="admin-shell" style="display:none;">
+    <aside class="admin-sidebar">
+      <div class="admin-brand-box">
+        <div class="admin-brand-card">
+          <img id="sidebarBrandLogo" class="admin-brand-logo" src="assets/images/logo-pp-propertysakon.jpg?v=1.7" alt="pp propertysakon logo">
+          <div>
+            <div class="admin-brand-title">pp propertysakon</div>
+            <div class="admin-brand-sub">บ้านและที่ดิน • รับสร้างบ้านสกลนคร</div>
+          </div>
+        </div>
+        <div class="admin-brand-role" id="adminRoleLabel">สิทธิ์: Admin สูงสุด</div>
+        <div class="admin-brand-mode" id="adminPlatformLabel">โหมด: file:///</div>
+      </div>
+      <button type="button" class="admin-nav-btn active" data-admin-tab="dashboard"><span class="admin-nav-label">📊 แดชบอร์ด &amp; ตรวจย้อนหลัง</span></button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="properties"><span class="admin-nav-label">🏡 จัดการประกาศทั้งหมด</span><span class="badge badge-gold" id="navPropCount">0</span></button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="editor"><span class="admin-nav-label">➕ เพิ่ม / แก้ไขประกาศ</span></button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="leads"><span class="admin-nav-label">👥 ลูกค้าสนใจ / ฝากขาย</span><span class="badge badge-red" id="navLeadCount">0</span></button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="settings" id="navSettingsBtn"><span class="admin-nav-label">⚙️ ตั้งค่าร้าน &amp; 6 ช่องทาง</span></button>
+      <button type="button" class="admin-nav-btn" data-admin-tab="trash"><span class="admin-nav-label">🗑️ ถังขยะ &amp; ประวัติ (Audit)</span></button>
+      <div class="admin-sidebar-footer">
+        <a href="index.html" target="_blank" class="btn btn-gold btn-sm" style="width:100%;">🌐 เปิดดูหน้าเว็บจริง</a>
+        <button type="button" class="btn btn-danger btn-sm" id="btnAdminLogout" style="width:100%;">🚪 ออกจากระบบ</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <!-- แท็บ 1: แดชบอร์ด & ตรวจสอบย้อนหลังตาม วัน/เดือน/ปี -->
+      <section id="tab-dashboard" class="admin-tab-pane">
+        <div class="section-head" style="margin-bottom:14px;">
+          <div>
+            <h2 class="section-title">📊 แดชบอร์ดสรุปยอด &amp; ตรวจสอบย้อนหลังตาม วัน/เดือน/ปี</h2>
+            <p class="section-desc">กรองดูข้อมูลย้อนหลังรายวัน / รายเดือน / รายปี ส่งออก Excel หรือพิมพ์รายงาน A4 ได้ทันที</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnQuickNewProp">➕ เพิ่มประกาศใหม่ทันที</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnExportReportCsv">📊 ส่งออก Excel (.csv)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">🖨️ พิมพ์ A4</button>
+          </div>
+        </div>
+
+        <div class="filter-panel">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;">
+            <div>
+              <label class="field-label" for="dashFromDate">จากวันที่ (วัน/เดือน/ปี)</label>
+              <input type="date" id="dashFromDate" class="input-ctrl">
+            </div>
+            <div>
+              <label class="field-label" for="dashToDate">ถึงวันที่</label>
+              <input type="date" id="dashToDate" class="input-ctrl">
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-date-preset="today">วันนี้</button>
+            <button type="button" class="btn btn-outline btn-sm" data-date-preset="month">เดือนนี้</button>
+            <button type="button" class="btn btn-outline btn-sm" data-date-preset="year">ปีนี้</button>
+            <button type="button" class="btn btn-primary btn-sm" data-date-preset="all">ทั้งหมด</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="dashKpiGrid" style="margin-bottom:18px;"></div>
+
+        <div class="panel-card">
+          <h3 style="margin:0 0 10px;color:var(--brand-primary-dark);">📋 รายการประกาศในช่วงวันที่ที่เลือก</h3>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th class="col-center col-nowrap">วันที่สร้าง</th>
+                  <th class="col-left col-nowrap">รหัสประกาศ</th>
+                  <th class="col-left col-nowrap">ชื่อประกาศ</th>
+                  <th class="col-left col-nowrap">จังหวัด / อำเภอ</th>
+                  <th class="col-right col-nowrap">ราคา</th>
+                  <th class="col-center col-nowrap">สถานะ</th>
+                  <th class="col-center col-nowrap">วิว / ทัก</th>
+                  <th class="col-center col-nowrap">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="dashTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- แท็บ 2: จัดการประกาศทั้งหมด -->
+      <section id="tab-properties" class="admin-tab-pane" style="display:none;">
+        <div class="section-head" style="margin-bottom:14px;">
+          <div>
+            <h2 class="section-title">🏡 จัดการประกาศทั้งหมด (ที่ดิน / บ้าน / รับสร้างบ้าน / เช่า)</h2>
+            <p class="section-desc">สลับสถานะ ปักหมุด คัดลอกประกาศ แชร์โซเชียล 1 คลิก หรือแก้ไข/ลบได้ทันที</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnAddPropFromList">➕ เพิ่มประกาศใหม่</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnClearSampleProps">🧹 ลบข้อมูลตัวอย่างทั้งหมด</button>
+          </div>
+        </div>
+
+        <div class="filter-panel">
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;">
+            <input type="text" id="admSearchProp" class="input-ctrl" placeholder="ค้นหาด้วยชื่อแปลง รหัส อำเภอ จังหวัด...">
+            <select id="admFilterGroup" class="select-ctrl">
+              <option value="all">ทุกประเภท</option>
+              <option value="land">ที่ดิน</option>
+              <option value="house">บ้าน / อาคาร</option>
+              <option value="build">แบบรับสร้างบ้าน</option>
+              <option value="rent">ให้เช่า</option>
+            </select>
+            <select id="admFilterStatus" class="select-ctrl">
+              <option value="all">ทุกสถานะ</option>
+              <option value="available">พร้อมขาย</option>
+              <option value="reserved">ติดจอง</option>
+              <option value="sold">ขายแล้ว</option>
+              <option value="draft">ฉบับร่าง (Draft)</option>
+              <option value="hidden">ซ่อนชั่วคราว</option>
+            </select>
+            <select id="admFilterProv" class="select-ctrl"><option value="">ทุกจังหวัด</option></select>
+          </div>
+        </div>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>รูปปก</th>
+                <th>รหัส / วันที่</th>
+                <th>รายละเอียดประกาศ</th>
+                <th>ราคา</th>
+                <th>สถานะ (เปลี่ยน 1 คลิก)</th>
+                <th>จัดการ &amp; แชร์โซเชียล</th>
+              </tr>
+            </thead>
+            <tbody id="admPropTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- แท็บ 3: เพิ่ม / แก้ไขประกาศ (พร้อม Multi-Upload รูปไม่จำกัด WebP) -->
+      <section id="tab-editor" class="admin-tab-pane" style="display:none;">
+        <div class="section-head" style="margin-bottom:14px;">
+          <div>
+            <h2 class="section-title" id="editorHeading">➕ เพิ่มประกาศใหม่ (ที่ดิน / บ้าน / รับสร้างบ้าน)</h2>
+            <p class="section-desc">กรอกง่ายทั้งมือถือและคอมพิวเตอร์ • ย่อและแปลงรูปเป็น WebP คมชัดไม่จำกัดอัตโนมัติ</p>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btnCancelEdit">← กลับหน้ารายการ</button>
+        </div>
+
+        <form id="propEditorForm" class="panel-card" style="display:grid;gap:16px;">
+          <input type="hidden" id="edId">
+
+          <div class="three-col">
+            <div>
+              <label class="field-label" for="edCode">รหัสประกาศ (สร้างอัตโนมัติไม่ซ้ำ)</label>
+              <input type="text" id="edCode" class="input-ctrl" required>
+            </div>
+            <div>
+              <label class="field-label" for="edType">ประเภทอสังหาริมทรัพย์ / บริการ</label>
+              <select id="edType" class="select-ctrl"></select>
+            </div>
+            <div>
+              <label class="field-label" for="edStatus">สถานะการแสดงผล</label>
+              <select id="edStatus" class="select-ctrl">
+                <option value="available">🟢 พร้อมขาย (เผยแพร่หน้าเว็บ)</option>
+                <option value="reserved">🟡 ติดจองแล้ว</option>
+                <option value="sold">🔴 ขายแล้ว (โชว์ป้าย SOLD)</option>
+                <option value="draft">📝 ฉบับร่าง (ยังไม่โชว์หน้าเว็บ)</option>
+                <option value="hidden">👁️ ซ่อนชั่วคราว</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label class="field-label" for="edTitle">หัวข้อประกาศ (ภาษาไทย) *</label>
+              <input type="text" id="edTitle" class="input-ctrl" required placeholder="เช่น ที่ดินวิวภูพานติดลำธาร 2 ไร่ โฉนดครุฑแดง อ.เมืองสกลนคร">
+            </div>
+            <div>
+              <label class="field-label" for="edTitleEn">หัวข้อภาษาอังกฤษ (ไม่บังคับ)</label>
+              <input type="text" id="edTitleEn" class="input-ctrl" placeholder="English title for foreign buyers (optional)">
+            </div>
+          </div>
+
+          <div class="three-col">
+            <div>
+              <label class="field-label" for="edProvince">จังหวัด *</label>
+              <select id="edProvince" class="select-ctrl"></select>
+            </div>
+            <div>
+              <label class="field-label" for="edDistrict">อำเภอ *</label>
+              <input type="text" id="edDistrict" class="input-ctrl" list="districtDatalist" required placeholder="เลือกหรือพิมพ์ชื่ออำเภอ">
+              <datalist id="districtDatalist"></datalist>
+            </div>
+            <div>
+              <label class="field-label" for="edSubdistrict">ตำบล</label>
+              <input type="text" id="edSubdistrict" class="input-ctrl" list="subdistrictDatalist" placeholder="เลือกหรือพิมพ์ชื่อตำบล">
+              <datalist id="subdistrictDatalist"></datalist>
+            </div>
+          </div>
+
+          <!-- ราคาและพื้นที่ (คำนวณราคาต่อหน่วยอัตโนมัติ) -->
+          <div style="background:var(--brand-primary-light);border:1.5px solid var(--border-strong);border-radius:12px;padding:14px;">
+            <div class="three-col" style="margin-bottom:10px;">
+              <div>
+                <label class="field-label" for="edPrice">ราคาขาย / ราคาเริ่มต้น (บาท) *</label>
+                <input type="number" id="edPrice" class="input-ctrl" required min="0" value="0">
+              </div>
+              <div>
+                <label class="field-label" for="edOriginalPrice">ราคาเดิมก่อนลด (บาท — ใส่ 0 ถ้าไม่ลด)</label>
+                <input type="number" id="edOriginalPrice" class="input-ctrl" min="0" value="0">
+              </div>
+              <div>
+                <label class="field-label" for="edBadges">ป้ายโปรโมชัน (คั่นด้วยจุลภาค ,)</label>
+                <input type="text" id="edBadges" class="input-ctrl" placeholder="เช่น มาใหม่, แปลงแนะนำ, ลดราคาด่วน, ฟรีโอน">
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;">
+              <div><label class="field-label" for="edRai">ไร่</label><input type="number" id="edRai" class="input-ctrl" min="0" value="0"></div>
+              <div><label class="field-label" for="edNgan">งาน</label><input type="number" id="edNgan" class="input-ctrl" min="0" max="3" value="0"></div>
+              <div><label class="field-label" for="edSqw">ตร.ว.</label><input type="number" id="edSqw" class="input-ctrl" min="0" step="0.1" value="0"></div>
+              <div><label class="field-label" for="edUsableSqm">พื้นที่ใช้สอย (ตร.ม.)</label><input type="number" id="edUsableSqm" class="input-ctrl" min="0" value="0"></div>
+              <div style="display:flex;align-items:center;padding-top:20px;">
+                <label style="display:flex;align-items:center;gap:6px;font-weight:800;cursor:pointer;">
+                  <input type="checkbox" id="edPinned" style="width:19px;height:19px;"> 📌 ปักหมุดบนสุด
+                </label>
+              </div>
+            </div>
+            <div id="edAutoCalcLine" style="margin-top:8px;font-size:14.5px;font-weight:800;color:var(--brand-primary-dark);"></div>
+          </div>
+
+          <!-- ฟังก์ชันบ้าน + เอกสารสิทธิ์ + ถนน -->
+          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;">
+            <div><label class="field-label" for="edBed">ห้องนอน</label><input type="number" id="edBed" class="input-ctrl" min="0" value="0"></div>
+            <div><label class="field-label" for="edBath">ห้องน้ำ</label><input type="number" id="edBath" class="input-ctrl" min="0" value="0"></div>
+            <div><label class="field-label" for="edPark">ที่จอดรถ</label><input type="number" id="edPark" class="input-ctrl" min="0" value="0"></div>
+            <div><label class="field-label" for="edWidth">หน้ากว้าง (ม.)</label><input type="number" id="edWidth" class="input-ctrl" min="0" step="0.5" value="0"></div>
+            <div><label class="field-label" for="edDepth">ลึก (ม.)</label><input type="number" id="edDepth" class="input-ctrl" min="0" step="0.5" value="0"></div>
+          </div>
+
+          <div class="three-col">
+            <div><label class="field-label" for="edDeed">เอกสารสิทธิ์</label><input type="text" id="edDeed" class="input-ctrl" value="โฉนดครุฑแดง (น.ส.4 จ.)"></div>
+            <div><label class="field-label" for="edRoad">ถนนหน้าแปลง</label><input type="text" id="edRoad" class="input-ctrl" placeholder="เช่น ถนนคอนกรีตกว้าง 8 เมตร"></div>
+            <div><label class="field-label" for="edTransfer">เงื่อนไขการโอน</label><input type="text" id="edTransfer" class="input-ctrl" placeholder="เช่น ฟรีโอน / คนละครึ่ง"></div>
+          </div>
+
+          <div class="two-col">
+            <div><label class="field-label" for="edUtilities">สาธารณูปโภค (คั่นด้วยจุลภาค ,)</label><input type="text" id="edUtilities" class="input-ctrl" placeholder="ไฟฟ้า, น้ำประปา, อินเทอร์เน็ต, ถมแล้ว"></div>
+            <div><label class="field-label" for="edFreebies">ของแถมฟรี (คั่นด้วยจุลภาค ,)</label><input type="text" id="edFreebies" class="input-ctrl" placeholder="ฟรีโอน, ฟรีมิเตอร์น้ำ-ไฟ, ฟรีแอร์"></div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label class="field-label" for="edMapPaste">วางลิงก์ Google Maps หรือพิกัด ละติจูด,ลองจิจูด (แปลงอัตโนมัติ)</label>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="edMapPaste" class="input-ctrl" placeholder="เช่น 17.1545, 104.1348 หรือลิงก์ Google Maps">
+                <button type="button" class="btn btn-outline btn-sm" id="btnParseMap">ดึงพิกัด</button>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+                <input type="number" id="edLat" class="input-ctrl" step="any" placeholder="ละติจูด (Lat)">
+                <input type="number" id="edLng" class="input-ctrl" step="any" placeholder="ลองจิจูด (Lng)">
+              </div>
+              <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14.5px;font-weight:700;cursor:pointer;">
+                <input type="checkbox" id="edHidePin" style="width:18px;height:18px;"> 🔒 ซ่อนพิกัดเป๊ะบนหน้าเว็บ (โชว์เฉพาะโซนตำบล/อำเภอ กันนายหน้าตัดหน้า)
+              </label>
+            </div>
+            <div>
+              <label class="field-label" for="edNearby">สถานที่ใกล้เคียง (แยกบรรทัดละ 1 แห่ง)</label>
+              <textarea id="edNearby" class="textarea-ctrl" rows="3" placeholder="เช่น&#10;ใกล้ รพ.ศูนย์สกลนคร 3 กม.&#10;ใกล้หนองหาร 2 กม."></textarea>
+              <label class="field-label" for="edVideoUrl" style="margin-top:6px;">ลิงก์คลิปวิดีโอ YouTube / TikTok / Facebook Reels (ถ้ามี)</label>
+              <input type="url" id="edVideoUrl" class="input-ctrl" placeholder="https://...">
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="edDesc">รายละเอียดและจุดเด่นทั้งหมด</label>
+            <textarea id="edDesc" class="textarea-ctrl" rows="4" placeholder="บรรยายจุดเด่นบรรยากาศ ต้นไม้ สวน ลำธาร ภูเขา หรือรายละเอียดบ้านครบถ้วน..."></textarea>
+          </div>
+
+          <!-- ระบบอัปโหลดรูปไม่จำกัด WebP + ลายน้ำ + สลับลำดับ -->
+          <div class="panel-card" style="background:#f8fbf9;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <strong style="font-size:18px;color:var(--brand-primary-dark);">📷 รูปภาพประกาศ (อัปโหลดได้ไม่จำกัด • ย่อแปลง WebP อัตโนมัติ)</strong>
+              <label style="display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:700;cursor:pointer;">
+                <input type="checkbox" id="edApplyWatermark" checked style="width:18px;height:18px;"> แปะลายน้ำ PP Property อัตโนมัติ
+              </label>
+            </div>
+            <div class="upload-dropzone" id="uploadDropzone">
+              <div style="font-size:30px;">📸</div>
+              <strong>คลิกหรือแตะเพื่อเลือกรูปจากมือถือ / คอมพิวเตอร์ (เลือกพร้อมกันได้ทีละหลายสิบรูป!)</strong>
+              <div style="font-size:13.5px;color:var(--text-muted);margin-top:4px;">รองรับ JPG / PNG / WebP — ระบบย่อและบีบอัดให้คมชัดโหลดไว 1–2 วินาทีอัตโนมัติ</div>
+              <input type="file" id="edImageFiles" accept="image/*" multiple style="display:none;">
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+              <input type="text" id="edExternalImgUrl" class="input-ctrl" style="flex:1;min-width:220px;" placeholder="หรือวางลิงก์รูปจาก Cloud / Google Drive ตรงนี้แล้วกดเพิ่ม">
+              <button type="button" class="btn btn-outline btn-sm" id="btnAddExternalImg">+ เพิ่มลิงก์รูป</button>
+            </div>
+            <div class="img-sort-grid" id="edImagesGrid"></div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;">
+            <button type="button" class="btn btn-outline" id="btnSaveDraft">📝 บันทึกฉบับร่าง (Draft)</button>
+            <button type="submit" class="btn btn-primary">✅ บันทึกและเผยแพร่ขึ้นหน้าเว็บทันที</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- แท็บ 4: รายชื่อลูกค้าสนใจ / นัดดูทรัพย์ / ฝากขาย -->
+      <section id="tab-leads" class="admin-tab-pane" style="display:none;">
+        <div class="section-head" style="margin-bottom:14px;">
+          <div>
+            <h2 class="section-title">👥 รายชื่อลูกค้าสนใจ • นัดดูทรัพย์ • ฝากขาย • ขอใบเสนอราคา</h2>
+            <p class="section-desc">กรองดูย้อนหลังตาม วัน/เดือน/ปี ปรับสถานะติดตาม หรือส่งออก Excel ได้ทันที</p>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btnExportLeadsCsv">📊 ส่งออกรายชื่อลูกค้า (.csv)</button>
+        </div>
+        <div class="filter-panel">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;">
+            <div><label class="field-label" for="leadFromDate">จากวันที่</label><input type="date" id="leadFromDate" class="input-ctrl"></div>
+            <div><label class="field-label" for="leadToDate">ถึงวันที่</label><input type="date" id="leadToDate" class="input-ctrl"></div>
+            <div><label class="field-label" for="leadSearchTxt">ค้นชื่อ/เบอร์/รหัส</label><input type="text" id="leadSearchTxt" class="input-ctrl" placeholder="ค้นหาลูกค้า..."></div>
+          </div>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>วัน/เดือน/ปี</th>
+                <th>ประเภท</th>
+                <th>ชื่อลูกค้า &amp; ช่องติดต่อ</th>
+                <th>จังหวัด / รหัสทรัพย์</th>
+                <th>รายละเอียด &amp; เวลาสะดวก</th>
+                <th>สถานะติดตาม</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="admLeadsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- แท็บ 5: ตั้งค่าร้าน & 6 ช่องทางติดต่อ + โทนสี + โลโก้ + ทีมขาย + Cloud -->
+      <section id="tab-settings" class="admin-tab-pane" style="display:none;">
+        <div class="section-head" style="margin-bottom:14px;">
+          <div>
+            <h2 class="section-title">⚙️ ตั้งค่าร้าน • 6 ช่องทางติดต่อ • โลโก้ • โทนสี • ซิงก์ Cloud</h2>
+            <p class="section-desc">กรอกข้อมูลทั้ง 6 ช่องทางเมื่อพร้อม — บันทึกแล้วหน้าเว็บลูกค้า ปุ่มโทร/LINE และโปสเตอร์โซเชียลอัปเดตทันที 100%</p>
+          </div>
+        </div>
+        <form id="settingsForm" style="display:grid;gap:18px;">
+          <div class="panel-card">
+            <h3 style="margin:0 0 12px;color:var(--brand-primary-dark);">📞 1. ช่องทางติดต่ออย่างเป็นทางการของกิจการ (แก้ไขและซิงก์หน้าเว็บทันที)</h3>
+            <div class="three-col">
+              <div><label class="field-label" for="setContactNames">ชื่อผู้ติดต่อหลัก</label><input type="text" id="setContactNames" class="input-ctrl" placeholder="เช่น คุณต้น , คุณสไปร์ท"></div>
+              <div><label class="field-label" for="setPhoneMain">เบอร์โทรติดต่อหลัก</label><input type="text" id="setPhoneMain" class="input-ctrl" placeholder="เช่น 089-8616321"></div>
+              <div><label class="field-label" for="setLineId">ไอดี LINE / เบอร์เพิ่มเพื่อนไลน์</label><input type="text" id="setLineId" class="input-ctrl" placeholder="เช่น 0898616321"></div>
+              <div><label class="field-label" for="setLineUrl">ลิงก์แอด LINE โดยตรง</label><input type="url" id="setLineUrl" class="input-ctrl" placeholder="https://line.me/ti/p/~0898616321"></div>
+              <div><label class="field-label" for="setEmail">อีเมลติดต่อ</label><input type="email" id="setEmail" class="input-ctrl" placeholder="เช่น maneeratitcopy@gmail.com"></div>
+              <div><label class="field-label" for="setFacebook">ลิงก์ Facebook เพจ</label><input type="url" id="setFacebook" class="input-ctrl" placeholder="https://web.facebook.com/..."></div>
+              <div><label class="field-label" for="setTiktok">ลิงก์ TikTok</label><input type="url" id="setTiktok" class="input-ctrl" placeholder="https://tiktok.com/@..."></div>
+              <div><label class="field-label" for="setInstagram">ลิงก์ Instagram</label><input type="url" id="setInstagram" class="input-ctrl" placeholder="https://instagram.com/..."></div>
+              <div><label class="field-label" for="setYoutube">ลิงก์ YouTube (ถ้ามี)</label><input type="url" id="setYoutube" class="input-ctrl" placeholder="https://youtube.com/..."></div>
+              <div><label class="field-label" for="setOfficeHours">เวลาทำการ</label><input type="text" id="setOfficeHours" class="input-ctrl"></div>
+            </div>
+            <div style="margin-top:10px;">
+              <label class="field-label" for="setOfficeAddress">ที่อยู่สำนักงานใหญ่สกลนคร</label>
+              <input type="text" id="setOfficeAddress" class="input-ctrl">
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3 style="margin:0 0 10px;color:var(--brand-primary-dark);">👥 2. เพิ่มเบอร์ทีมขาย / นายหน้าหลายคน (แยกตามจังหวัด)</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:10px;">
+              <input type="text" id="tmName" class="input-ctrl" placeholder="ชื่อทีมขาย">
+              <input type="text" id="tmArea" class="input-ctrl" placeholder="จังหวัดดูแล เช่น สกลนคร">
+              <input type="text" id="tmPhone" class="input-ctrl" placeholder="เบอร์โทร">
+              <input type="text" id="tmLine" class="input-ctrl" placeholder="LINE ID">
+              <button type="button" class="btn btn-primary btn-sm" id="btnAddTeamMember">+ เพิ่ม</button>
+            </div>
+            <div id="settingsTeamList"></div>
+          </div>
+
+          <div class="panel-card">
+            <h3 style="margin:0 0 12px;color:var(--brand-primary-dark);">🎨 3. โลโก้บริษัท • โทนสีหลัก • จังหวัดเพิ่มเติม • รหัส PIN</h3>
+            <div class="three-col">
+              <div>
+                <label class="field-label" for="setTheme">โทนสีหลักของเว็บไซต์</label>
+                <select id="setTheme" class="select-ctrl">
+                  <option value="eco-green">🌿 เขียวหยกลดโลกร้อน + ทองอ่อน + ขาวครีม (แนะนำ)</option>
+                  <option value="sky-fresh">🩵 น้ำเงินฟ้าสดใส + ขาว + เขียว LINE</option>
+                  <option value="navy-gold">🏛️ น้ำเงินกรมท่า + ทองหรู + ขาว</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="setWatermark">ข้อความลายน้ำบนรูปภาพ</label>
+                <input type="text" id="setWatermark" class="input-ctrl">
+              </div>
+              <div>
+                <label class="field-label" for="setExtraProvinces">เพิ่มจังหวัดบริการอื่น (คั่นด้วยจุลภาค ,)</label>
+                <input type="text" id="setExtraProvinces" class="input-ctrl" placeholder="เช่น หนองคาย, บึงกาฬ, มหาสารคาม">
+              </div>
+              <div>
+                <label class="field-label" for="setLogoFile">อัปโหลดไฟล์โลโก้บริษัท (เปลี่ยนได้ทันที)</label>
+                <input type="file" id="setLogoFile" accept="image/*" class="input-ctrl">
+              </div>
+              <div>
+                <label class="field-label" for="setAdminPin">รหัส PIN Admin สูงสุด</label>
+                <input type="text" id="setAdminPin" class="input-ctrl">
+              </div>
+              <div>
+                <label class="field-label" for="setStaffPin">รหัส PIN ทีมขาย</label>
+                <input type="text" id="setStaffPin" class="input-ctrl">
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3 style="margin:0 0 10px;color:var(--brand-primary-dark);">☁️ 4. เชื่อมต่อ Firebase / Cloudflare R2 / Webhook &amp; สำรองข้อมูล JSON</h3>
+            <div class="three-col" style="margin-bottom:14px;">
+              <div><label class="field-label" for="setFbUrl">Firebase Realtime DB URL (ถ้ามี)</label><input type="url" id="setFbUrl" class="input-ctrl" placeholder="https://xxx.firebaseio.com"></div>
+              <div><label class="field-label" for="setR2Url">Cloudflare R2 Upload API (ถ้ามี)</label><input type="url" id="setR2Url" class="input-ctrl" placeholder="https://..."></div>
+              <div><label class="field-label" for="setWebhook">Webhook แจ้งเตือน LINE/Make/n8n</label><input type="url" id="setWebhook" class="input-ctrl" placeholder="https://..."></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+              <button type="submit" class="btn btn-primary">💾 บันทึกการตั้งค่าทั้งหมด</button>
+              <button type="button" class="btn btn-gold" id="btnBackupJson">⬇️ สำรองฐานข้อมูลทั้งหมด (.json)</button>
+              <label class="btn btn-outline" style="cursor:pointer;">⬆️ กู้คืนข้อมูลจากไฟล์ (.json)<input type="file" id="restoreJsonInput" accept=".json" style="display:none;"></label>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- แท็บ 6: ถังขยะกู้คืน 30 วัน & Audit Log -->
+      <section id="tab-trash" class="admin-tab-pane" style="display:none;">
+        <div class="section-head" style="margin-bottom:14px;">
+          <div>
+            <h2 class="section-title">🗑️ ถังขยะพักรายการ (กู้คืนได้ 30 วัน) &amp; ประวัติการใช้งาน (Audit Log)</h2>
+            <p class="section-desc">ป้องกันการลบพลาด 100% — กู้คืนได้ใน 1 คลิก หรือลบถาวรเฉพาะ Admin สูงสุด</p>
+          </div>
+        </div>
+        <div class="panel-card" style="margin-bottom:18px;">
+          <h3 style="margin:0 0 10px;color:var(--brand-primary-dark);">♻️ รายการที่ลบไว้ในถังขยะ</h3>
+          <div id="trashListWrap"></div>
+        </div>
+        <div class="panel-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;color:var(--brand-primary-dark);">📜 ประวัติการเพิ่ม / แก้ไข / ลบ (Audit Log ตาม วัน/เดือน/ปี)</h3>
+            <input type="text" id="auditFilterDate" class="input-ctrl" style="max-width:240px;" placeholder="กรองตาม วัน/เดือน/ปี เช่น 16/12/2026">
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>วัน/เดือน/ปี</th><th>เวลา</th><th>ผู้ทำรายการ</th><th>คำสั่ง</th><th>เป้าหมาย</th><th>รายละเอียด</th></tr></thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ท้ายหน้ากระดาษ (Footer) แสดงที่อยู่และช่องทางติดต่อทางการครบ 7 รายการ -->
+      <footer id="adminFooterContact" class="pp-pro-footer" aria-label="ข้อมูลติดต่อกิจการ"></footer>
+    </main>
+  </div>
+
+  <!-- Modal แชร์โซเชียล 1 คลิกในหลังบ้าน -->
+  <div class="modal-backdrop" id="admShareModal" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3>📣 แชร์โพสต์ทำตลาด 1 คลิก (แคปชัน + โปสเตอร์ PNG 2 ขนาด + QR)</h3>
+        <button type="button" class="modal-close" id="btnCloseAdmShare">✕</button>
+      </div>
+      <div class="modal-body" id="admShareBody"></div>
+    </div>
+  </div>
+
+  <!-- ป๊อปอัปยืนยันก่อนลบหรือออกจากระบบทุกครั้ง -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-head">
+        <h3 id="confirmTitle">ยืนยันการทำรายการ</h3>
+        <button type="button" class="modal-close" id="confirmCloseX">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmText" style="margin:0 0 18px;font-size:16.5px;"></p>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+          <button type="button" class="btn btn-outline btn-sm" id="confirmNo">ไม่ใช่ / ยกเลิก</button>
+          <button type="button" class="btn btn-danger btn-sm" id="confirmYes">ใช่ / ยืนยัน</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg" role="status" aria-live="polite"></div>
+
+  <script src="js/pp-data.js?v=3.4"></script>
+  <script src="js/pp-core.js?v=3.0"></script>
+  <script src="js/pp-poster.js?v=1.7"></script>
+  <script src="js/pp-admin.js?v=3.4"></script>
+  <script src="js/pp-nav-scroll.js?v=3.2"></script>
+</body>
+</html>

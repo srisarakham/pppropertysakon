@@ -1,0 +1,17 @@
+{
+  "name": "บ้านและที่ดิน พีพี พร็อพเพอร์ตี้ (สกลนคร)",
+  "short_name": "pp propertysakon",
+  "description": "ศูนย์รวมซื้อ-ขายที่ดิน บ้าน และรับสร้างบ้านครบวงจร 7 จังหวัดอีสาน",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f7faf6",
+  "theme_color": "#0f6b4e",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "assets/images/logo-pp-propertysakon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
