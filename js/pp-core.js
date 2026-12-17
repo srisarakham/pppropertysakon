@@ -401,15 +401,50 @@
   /* ==========================================================================
    * Master Database Store + 4-Tier Auto-Sync
    * ========================================================================== */
+  function createDefaultUsers(settingsObj) {
+    const s = settingsObj || (global.PP_DATA && global.PP_DATA.DEFAULT_SETTINGS) || {};
+    const nowIso = '2026-12-16T00:00:00.000Z';
+    return [
+      {
+        id: 'usr-admin-root',
+        username: 'admin',
+        displayName: 'เจ้าของระบบ (Admin สูงสุด)',
+        pin: String(s.adminPin || '1612'),
+        phone: s.phoneMain || '',
+        permissionLevel: 'super_admin',
+        active: true,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        deletedAt: null
+      },
+      {
+        id: 'usr-staff-default',
+        username: 'staff',
+        displayName: 'ทีมขาย / นายหน้าลูกทีม',
+        pin: String(s.staffPin || '0000'),
+        phone: '',
+        permissionLevel: 'add_edit',
+        active: true,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        deletedAt: null
+      }
+    ];
+  }
+
   function createDefaultDB() {
     const D = global.PP_DATA;
+    const defSettings = deepClone(D.DEFAULT_SETTINGS);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       // ค่าเริ่มต้นตั้งเป็นวันฐาน (Seed Epoch) เพื่อให้มือถือ/คอมเครื่องใหม่ดึงข้อมูลจริงล่าสุดจาก Firebase ได้เสมอ
       updatedAt: '2026-01-01T00:00:00.000Z',
-      settings: deepClone(D.DEFAULT_SETTINGS),
+      usersSeeded: true,
+      samplesTrimmedV45: true,
+      settings: defSettings,
       properties: deepClone(D.DEFAULT_PROPERTIES),
       leads: [],
+      users: createDefaultUsers(defSettings),
       articles: deepClone(D.DEFAULT_ARTICLES),
       auditLogs: [
         {
@@ -473,6 +508,21 @@
       return p;
     });
     out.leads = toCleanArray(out.leads, []);
+    out.users = toCleanArray(out.users, []);
+    // Smart Seed บัญชีผู้ใช้ตั้งต้น 2 ชื่อ (เฉพาะครั้งแรกครั้งเดียว เพื่อให้เจ้าของแก้ชื่อ/เปลี่ยนรหัส/ลบเองได้จริง ลบแล้วไม่สร้างซ้ำ!)
+    if (!out.usersSeeded && out.users.length === 0) {
+      out.users = createDefaultUsers(out.settings);
+      out.usersSeeded = true;
+    }
+    // Smart Trim ตัวอย่างส่วนเกินเก่า 5 รายการ (ลบเฉพาะตัวอย่างเก่า isSample:true ไม่แตะประกาศจริงของลูกค้าเด็ดขาด!)
+    if (!out.samplesTrimmedV45) {
+      const extraSampleIds = ['prop-skn-003', 'prop-skn-005', 'prop-nkp-006', 'prop-udn-007', 'prop-kkn-008'];
+      out.properties = out.properties.filter(function (p) {
+        if (p && p.isSample === true && extraSampleIds.indexOf(p.id) !== -1) return false;
+        return true;
+      });
+      out.samplesTrimmedV45 = true;
+    }
     out.articles = out.articles ? toCleanArray(out.articles, def.articles) : def.articles;
     out.auditLogs = out.auditLogs ? toCleanArray(out.auditLogs, def.auditLogs) : def.auditLogs;
     const v2 = out.v2_documents && typeof out.v2_documents === 'object' ? out.v2_documents : {};

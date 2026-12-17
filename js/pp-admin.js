@@ -9,9 +9,97 @@
   const C = window.PP_CORE;
   const P = window.PP_POSTER;
 
-  let currentRole = null; // 'admin' | 'staff'
+  let currentRole = null; // 'admin' | 'staff' | 'user'
+  let currentUser = null; // { id, username, displayName, pin, permissionLevel, active }
   let editorImages = []; // [{ url, group, caption }]
   let pendingConfirmFn = null;
+
+  /* ==========================================================================
+   * ระบบกำหนดสิทธิ์ผู้ใช้งาน 4 ระดับ (RBAC — บังคับใช้จริงทั้งหน้าจอและโค้ด 2 ชั้น)
+   * 1. add_edit_delete : เพิ่ม + แก้ไข + ลบ
+   * 2. add_edit        : เพิ่ม + แก้ไข
+   * 3. add_only        : เพิ่ม อย่างเดียว
+   * 4. edit_only       : แก้ไข อย่างเดียว
+   * ========================================================================== */
+  const PERM_META = {
+    super_admin: {
+      label: '👑 Admin สูงสุด',
+      badgeClass: 'badge-dark',
+      canAdd: true,
+      canEdit: true,
+      canDelete: true,
+      hint: '👑 สิทธิ์สูงสุด (Super Admin): เพิ่ม • แก้ไข • ลบถาวร • ตั้งค่าร้าน และจัดการผู้ใช้งานทั้งหมดในระบบได้ครบ 100%'
+    },
+    add_edit_delete: {
+      label: '1. เพิ่ม • แก้ไข • ลบ',
+      badgeClass: 'badge-green',
+      canAdd: true,
+      canEdit: true,
+      canDelete: true,
+      hint: '✅ สิทธิ์ระดับ 1: เพิ่มประกาศใหม่/คัดลอกได้ • แก้ไข/เปลี่ยนสถานะ/ปักหมุดได้ • ลบลงถังขยะได้ (ไม่สามารถแก้ตั้งค่าร้านหรือจัดการผู้ใช้)'
+    },
+    add_edit: {
+      label: '2. เพิ่ม • แก้ไข',
+      badgeClass: 'badge-sky',
+      canAdd: true,
+      canEdit: true,
+      canDelete: false,
+      hint: '✅ สิทธิ์ระดับ 2: เพิ่มประกาศใหม่/คัดลอกได้ • แก้ไข/เปลี่ยนสถานะ/ปักหมุดได้ • 🚫 ห้ามลบรายการทุกชนิด'
+    },
+    add_only: {
+      label: '3. เพิ่ม อย่างเดียว',
+      badgeClass: 'badge-gold',
+      canAdd: true,
+      canEdit: false,
+      canDelete: false,
+      hint: '✅ สิทธิ์ระดับ 3: เพิ่มประกาศใหม่ได้เท่านั้น • 🚫 ห้ามแก้ไขประกาศเดิม • 🚫 ห้ามเปลี่ยนสถานะ/ปักหมุด • 🚫 ห้ามลบรายการ'
+    },
+    edit_only: {
+      label: '4. แก้ไข อย่างเดียว',
+      badgeClass: 'badge-purple',
+      canAdd: false,
+      canEdit: true,
+      canDelete: false,
+      hint: '✅ สิทธิ์ระดับ 4: แก้ไขประกาศเดิมและปรับสถานะได้เท่านั้น • 🚫 ห้ามเพิ่มประกาศใหม่/คัดลอก • 🚫 ห้ามลบรายการ'
+    }
+  };
+
+  function isSuperAdmin() {
+    return currentRole === 'admin' || (currentUser && currentUser.permissionLevel === 'super_admin');
+  }
+  function getPermObj() {
+    if (isSuperAdmin()) return PERM_META.super_admin;
+    if (currentUser && PERM_META[currentUser.permissionLevel]) {
+      return PERM_META[currentUser.permissionLevel];
+    }
+    return { canAdd: false, canEdit: false, canDelete: false };
+  }
+  function canAdd() { return Boolean(getPermObj().canAdd); }
+  function canEdit() { return Boolean(getPermObj().canEdit); }
+  function canDelete() { return Boolean(getPermObj().canDelete); }
+  function getActorName() {
+    if (currentUser) {
+      return (currentUser.displayName || currentUser.username) + ' (@' + currentUser.username + ')';
+    }
+    return isSuperAdmin() ? 'Admin สูงสุด' : (currentRole || 'User');
+  }
+
+  function applyPermissionUI() {
+    const isAdmin = isSuperAdmin();
+    const allowAdd = canAdd();
+    const allowDel = canDelete();
+    const setShow = function (id, visible, disp) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = visible ? (disp || '') : 'none';
+    };
+    setShow('navSettingsBtn', isAdmin, 'flex');
+    setShow('navUsersBtn', isAdmin, 'flex');
+    const navEditorBtn = document.querySelector('.admin-nav-btn[data-admin-tab="editor"]');
+    if (navEditorBtn) navEditorBtn.style.display = allowAdd ? 'flex' : 'none';
+    setShow('btnQuickNewProp', allowAdd, 'inline-flex');
+    setShow('btnAddPropFromList', allowAdd, 'inline-flex');
+    setShow('btnClearSampleProps', allowDel, 'inline-flex');
+  }
 
   let toastTimer = null;
   function showToast(msg) {
@@ -38,6 +126,14 @@
   let tabHistIdx = -1;
 
   function switchTab(tabId, fromHistory) {
+    if (tabId === 'settings' && !isSuperAdmin()) {
+      showToast('🚫 เฉพาะ Admin สูงสุดเท่านั้นที่เข้าตั้งค่าร้านได้ค่ะ');
+      return;
+    }
+    if (tabId === 'users' && !isSuperAdmin()) {
+      showToast('🚫 เฉพาะ Admin สูงสุดเท่านั้นที่จัดการผู้ใช้งานและสิทธิ์ได้ค่ะ');
+      return;
+    }
     if (!fromHistory) {
       if (tabHistory[tabHistIdx] !== tabId) {
         tabHistory.splice(tabHistIdx + 1);
@@ -55,6 +151,7 @@
     if (tabId === 'properties') renderPropList();
     if (tabId === 'leads') renderLeads();
     if (tabId === 'settings') renderSettingsForm();
+    if (tabId === 'users') renderUsers();
     if (tabId === 'trash') renderTrashAndAudit();
     if (typeof window.PP_SYNC_TOP_SCROLL === 'function') {
       setTimeout(window.PP_SYNC_TOP_SCROLL, 50);
@@ -135,6 +232,8 @@
 
     document.getElementById('navPropCount').textContent = liveProps.length;
     document.getElementById('navLeadCount').textContent = liveLeads.filter(function (l) { return l.status === 'new'; }).length;
+    const navUsrCnt = document.getElementById('navUserCount');
+    if (navUsrCnt) navUsrCnt.textContent = (db.users || []).filter(function (u) { return !u.deletedAt; }).length;
 
     const availCount = filteredProps.filter(function (p) { return p.status === 'available'; }).length;
     const soldCount = filteredProps.filter(function (p) { return p.status === 'sold' || p.status === 'reserved'; }).length;
@@ -165,7 +264,11 @@
         '<td class="col-right col-nowrap"><strong>' + C.formatPriceShort(p.price) + '</strong></td>' +
         '<td class="col-center col-nowrap">' + formatStatusBadge(p.status) + '</td>' +
         '<td class="col-center col-nowrap">👁️ ' + (p.views || 0) + ' / 💬 ' + (p.inquiries || 0) + '</td>' +
-        '<td class="col-center col-nowrap"><button type="button" class="btn btn-outline btn-sm" data-ed-prop="' + p.id + '">✏️ แก้ไข</button></td>' +
+        '<td class="col-center col-nowrap">' +
+          (canEdit()
+            ? '<button type="button" class="btn btn-outline btn-sm" data-ed-prop="' + p.id + '">✏️ แก้ไข</button>'
+            : '<span class="badge badge-sky">👁️ ดูอย่างเดียว</span>') +
+        '</td>' +
       '</tr>';
     }).join('');
   }
@@ -214,7 +317,7 @@
           '<small style="color:var(--text-muted);">📍 อ.' + C.escapeHtml(p.district || '-') + ' จ.' + C.escapeHtml(p.province) + ' • 📷 ' + ((p.images && p.images.length) || 0) + ' รูป</small></td>' +
         '<td class="col-nowrap"><strong>' + C.formatPriceShort(p.price) + '</strong>' + (p.originalPrice > p.price ? '<br><small style="text-decoration:line-through;color:#94a3b8;">' + C.formatPriceShort(p.originalPrice) + '</small>' : '') + '</td>' +
         '<td>' +
-          '<select class="select-ctrl" style="padding:6px 8px;font-size:13.5px;" data-quick-status="' + p.id + '">' +
+          '<select class="select-ctrl" style="padding:6px 8px;font-size:13.5px;" data-quick-status="' + p.id + '"' + (canEdit() ? '' : ' disabled title="บัญชีนี้ไม่มีสิทธิ์แก้ไขสถานะ"') + '>' +
             '<option value="available"' + (p.status === 'available' ? ' selected' : '') + '>🟢 พร้อมขาย</option>' +
             '<option value="reserved"' + (p.status === 'reserved' ? ' selected' : '') + '>🟡 ติดจอง</option>' +
             '<option value="sold"' + (p.status === 'sold' ? ' selected' : '') + '>🔴 ขายแล้ว</option>' +
@@ -223,12 +326,12 @@
           '</select>' +
         '</td>' +
         '<td><div class="admin-action-grid">' +
-          '<button type="button" class="btn btn-act-edit btn-sm" data-ed-prop="' + p.id + '">✏️ แก้ไข</button>' +
+          (canEdit() ? '<button type="button" class="btn btn-act-edit btn-sm" data-ed-prop="' + p.id + '">✏️ แก้ไข</button>' : '') +
           '<button type="button" class="btn btn-act-share btn-sm" data-adm-share="' + p.id + '">📣 แชร์</button>' +
-          '<button type="button" class="btn btn-act-pin btn-sm" data-pin-prop="' + p.id + '" title="ปักหมุด">' + (p.pinned ? '📌 เลิกหมุด' : '📌 ปักหมุด') + '</button>' +
-          '<button type="button" class="btn btn-act-dup btn-sm" data-dup-prop="' + p.id + '" title="คัดลอกประกาศ">📋 คัดลอก</button>' +
+          (canEdit() ? '<button type="button" class="btn btn-act-pin btn-sm" data-pin-prop="' + p.id + '" title="ปักหมุด">' + (p.pinned ? '📌 เลิกหมุด' : '📌 ปักหมุด') + '</button>' : '') +
+          (canAdd() ? '<button type="button" class="btn btn-act-dup btn-sm" data-dup-prop="' + p.id + '" title="คัดลอกประกาศ">📋 คัดลอก</button>' : '') +
           '<a href="index.html?code=' + encodeURIComponent(p.code) + '" target="_blank" class="btn btn-act-view btn-sm">👁️ ดูจริง</a>' +
-          (currentRole === 'admin' ? '<button type="button" class="btn btn-act-del btn-sm" data-del-prop="' + p.id + '">🗑️ ลบ</button>' : '') +
+          (canDelete() ? '<button type="button" class="btn btn-act-del btn-sm" data-del-prop="' + p.id + '">🗑️ ลบ</button>' : '') +
         '</div></td>' +
       '</tr>';
     }).join('');
@@ -309,6 +412,10 @@
   }
 
   function openEditorForNew() {
+    if (!canAdd()) {
+      showToast('🚫 บัญชีนี้ไม่มีสิทธิ์เพิ่มประกาศใหม่ค่ะ');
+      return;
+    }
     fillEditorLookups();
     const db = C.getDB();
     document.getElementById('editorHeading').textContent = '➕ เพิ่มประกาศใหม่ (ที่ดิน / บ้าน / รับสร้างบ้าน)';
@@ -328,6 +435,10 @@
   }
 
   function openEditorForEdit(id) {
+    if (!canEdit()) {
+      showToast('🚫 บัญชีนี้ไม่มีสิทธิ์แก้ไขประกาศเดิมค่ะ');
+      return;
+    }
     fillEditorLookups();
     const db = C.getDB();
     const p = db.properties.find(function (x) { return x.id === id; });
@@ -383,6 +494,14 @@
 
     const nowIso = new Date().toISOString();
     const existing = id ? db.properties.find(function (x) { return x.id === id; }) : null;
+    if (existing && !canEdit()) {
+      showToast('🚫 บัญชีนี้ไม่มีสิทธิ์แก้ไขประกาศเดิมค่ะ');
+      return;
+    }
+    if (!existing && !canAdd()) {
+      showToast('🚫 บัญชีนี้ไม่มีสิทธิ์เพิ่มประกาศใหม่ค่ะ');
+      return;
+    }
 
     const record = Object.assign({}, existing || {}, {
       id: existing ? existing.id : 'prop-' + Date.now(),
@@ -430,10 +549,10 @@
     if (existing) {
       const idx = db.properties.findIndex(function (x) { return x.id === existing.id; });
       db.properties[idx] = record;
-      C.appendAudit(db, currentRole, 'UPDATE_PROPERTY', record.code, record.title);
+      C.appendAudit(db, getActorName(), 'UPDATE_PROPERTY', record.code, record.title);
     } else {
       db.properties.unshift(record);
-      C.appendAudit(db, currentRole, 'CREATE_PROPERTY', record.code, record.title);
+      C.appendAudit(db, getActorName(), 'CREATE_PROPERTY', record.code, record.title);
     }
 
     await C.saveDB(db, { webhookEvent: existing ? 'property_updated' : 'property_created', payload: { code: record.code, title: record.title, price: record.price } });
@@ -472,13 +591,13 @@
         '<td><strong>' + C.escapeHtml(l.name) + '</strong><br>' + C.escapeHtml(l.phone) + '</td>' +
         '<td>' + C.escapeHtml(l.province) + (l.propCode ? '<br><code>' + C.escapeHtml(l.propCode) + '</code>' : '') + '</td>' +
         '<td>' + C.escapeHtml(l.message || '-') + (l.preferredTime ? '<br><small style="color:var(--brand-primary);">⏰ ' + C.escapeHtml(l.preferredTime) + '</small>' : '') + '</td>' +
-        '<td><select class="select-ctrl" style="padding:5px 7px;font-size:13px;" data-lead-status="' + l.id + '">' +
+        '<td><select class="select-ctrl" style="padding:5px 7px;font-size:13px;" data-lead-status="' + l.id + '"' + (canEdit() ? '' : ' disabled title="ไม่มีสิทธิ์แก้ไข"') + '>' +
           '<option value="new"' + (l.status === 'new' ? ' selected' : '') + '>🔴 ใหม่</option>' +
           '<option value="contacted"' + (l.status === 'contacted' ? ' selected' : '') + '>🟡 ติดต่อแล้ว</option>' +
           '<option value="scheduled"' + (l.status === 'scheduled' ? ' selected' : '') + '>🔵 นัดดูหน้างาน</option>' +
           '<option value="closed"' + (l.status === 'closed' ? ' selected' : '') + '>🟢 ปิดการขาย</option>' +
         '</select></td>' +
-        '<td>' + (currentRole === 'admin' ? '<button type="button" class="btn btn-danger btn-sm" data-del-lead="' + l.id + '">🗑️ ลบ</button>' : '-') + '</td>' +
+        '<td>' + (canDelete() ? '<button type="button" class="btn btn-danger btn-sm" data-del-lead="' + l.id + '">🗑️ ลบ</button>' : '-') + '</td>' +
       '</tr>';
     }).join('');
   }
@@ -528,12 +647,157 @@
   }
 
   /* ==========================================================================
+   * 5.5 Users Management & 4-Level RBAC (เพิ่ม / แก้ไข / ลบ ผู้ใช้)
+   * ========================================================================== */
+  function updateUserPermHint() {
+    const sel = document.getElementById('usrPerm');
+    const hint = document.getElementById('usrPermHint');
+    if (!sel || !hint) return;
+    const meta = PERM_META[sel.value] || PERM_META.add_edit_delete;
+    hint.textContent = meta.hint;
+  }
+
+  function renderUsers() {
+    const db = C.getDB();
+    if (!Array.isArray(db.users)) db.users = [];
+    const liveUsers = db.users.filter(function (u) { return !u.deletedAt; });
+    const navUsrCnt = document.getElementById('navUserCount');
+    if (navUsrCnt) navUsrCnt.textContent = liveUsers.length;
+
+    const fromIso = document.getElementById('userFromDate')?.value || '';
+    const toIso = document.getElementById('userToDate')?.value || '';
+    const kw = (document.getElementById('userSearchTxt')?.value || '').trim().toLowerCase();
+    const permFilter = document.getElementById('userFilterPerm')?.value || 'all';
+
+    const list = liveUsers.filter(function (u) {
+      if (!inDateRange(u.createdAt, fromIso, toIso)) return false;
+      if (permFilter !== 'all' && u.permissionLevel !== permFilter) return false;
+      if (kw) {
+        return [u.username, u.displayName, u.phone].join(' ').toLowerCase().indexOf(kw) !== -1;
+      }
+      return true;
+    });
+
+    const tbody = document.getElementById('admUsersTableBody');
+    if (!tbody) return;
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">ยังไม่มีรายชื่อผู้ใช้งาน — กดปุ่ม "➕ เพิ่มผู้ใช้ใหม่" ด้านบนเพื่อสร้างบัญชีพร้อมกำหนดสิทธิ์ 4 ระดับได้เลยค่ะ</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map(function (u) {
+      const meta = PERM_META[u.permissionLevel] || PERM_META.add_edit;
+      const isActive = u.active !== false;
+      return '<tr>' +
+        '<td class="col-center col-nowrap">' + C.getTodayThaiDate(u.createdAt) + '</td>' +
+        '<td class="col-left col-nowrap"><strong>' + C.escapeHtml(u.username) + '</strong></td>' +
+        '<td class="col-left"><strong>' + C.escapeHtml(u.displayName) + '</strong>' + (u.phone ? '<br><small style="color:var(--text-muted);">📞 ' + C.escapeHtml(u.phone) + '</small>' : '') + '</td>' +
+        '<td class="col-center col-nowrap"><span class="usr-pin-mask" data-real-pin="' + C.escapeHtml(u.pin) + '">••••••</span> <button type="button" class="btn btn-outline btn-sm" style="padding:2px 6px;font-size:12px;" data-reveal-pin="1" title="แสดง/ซ่อนรหัส">👁️</button></td>' +
+        '<td class="col-center col-nowrap"><span class="badge ' + meta.badgeClass + '">' + C.escapeHtml(meta.label) + '</span></td>' +
+        '<td class="col-center col-nowrap">' + (isActive ? '<span class="badge badge-green">🟢 เปิดใช้</span>' : '<span class="badge badge-red">🔴 ระงับ</span>') + '</td>' +
+        '<td class="col-center col-nowrap"><div class="user-action-row" style="justify-content:center;">' +
+          '<button type="button" class="btn btn-act-edit btn-sm" data-ed-user="' + u.id + '">✏️ แก้ไข</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-toggle-user="' + u.id + '">' + (isActive ? '⏸️ ระงับ' : '▶️ เปิดใช้') + '</button>' +
+          '<button type="button" class="btn btn-act-del btn-sm" data-del-user="' + u.id + '">🗑️ ลบ</button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function openUserModal(userId) {
+    if (!isSuperAdmin()) {
+      showToast('🚫 เฉพาะ Admin สูงสุดเท่านั้นที่เพิ่ม/แก้ไขผู้ใช้ได้ค่ะ');
+      return;
+    }
+    const db = C.getDB();
+    if (!Array.isArray(db.users)) db.users = [];
+    const u = userId ? db.users.find(function (x) { return x.id === userId; }) : null;
+    document.getElementById('userModalTitle').textContent = u ? ('✏️ แก้ไขผู้ใช้งาน: ' + u.username) : '➕ เพิ่มผู้ใช้งานใหม่ & กำหนดสิทธิ์';
+    document.getElementById('usrId').value = u ? u.id : '';
+    document.getElementById('usrUsername').value = u ? u.username : '';
+    document.getElementById('usrDisplayName').value = u ? u.displayName : '';
+    document.getElementById('usrPin').value = u ? u.pin : '';
+    document.getElementById('usrPin').type = 'password';
+    const pinBtn = document.getElementById('btnToggleUsrPin');
+    if (pinBtn) pinBtn.textContent = '👁️ แสดง';
+    document.getElementById('usrPhone').value = u ? (u.phone || '') : '';
+    document.getElementById('usrPerm').value = u && PERM_META[u.permissionLevel] ? u.permissionLevel : 'add_edit_delete';
+    document.getElementById('usrActive').value = (u && u.active === false) ? 'false' : 'true';
+    updateUserPermHint();
+    document.getElementById('userModal').classList.add('open');
+  }
+
+  function closeUserModal() {
+    document.getElementById('userModal').classList.remove('open');
+  }
+
+  async function saveUserFromModal() {
+    if (!isSuperAdmin()) return;
+    const db = C.getDB();
+    if (!Array.isArray(db.users)) db.users = [];
+    const id = document.getElementById('usrId').value.trim();
+    const username = document.getElementById('usrUsername').value.trim();
+    const displayName = document.getElementById('usrDisplayName').value.trim();
+    const pin = document.getElementById('usrPin').value.trim();
+    const phone = document.getElementById('usrPhone').value.trim();
+    const permissionLevel = document.getElementById('usrPerm').value;
+    const active = document.getElementById('usrActive').value !== 'false';
+
+    if (!username || !displayName || !pin) {
+      showToast('⚠️ กรุณากรอก ชื่อผู้ใช้ (Username), ชื่อ-นามสกุล และรหัส PIN ให้ครบค่ะ');
+      return;
+    }
+    const dup = db.users.find(function (x) {
+      return !x.deletedAt && x.id !== id && String(x.username || '').toLowerCase() === username.toLowerCase();
+    });
+    if (dup) {
+      showToast('❌ ชื่อผู้ใช้ "' + username + '" มีอยู่ในระบบแล้ว กรุณาใช้ชื่ออื่นค่ะ');
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const existing = id ? db.users.find(function (x) { return x.id === id; }) : null;
+    const permLabel = (PERM_META[permissionLevel] && PERM_META[permissionLevel].label) || permissionLevel;
+
+    if (existing) {
+      existing.username = username;
+      existing.displayName = displayName;
+      existing.pin = pin;
+      existing.phone = phone;
+      existing.permissionLevel = permissionLevel;
+      existing.active = active;
+      existing.updatedAt = nowIso;
+      C.appendAudit(db, getActorName(), 'UPDATE_USER', username, displayName + ' • สิทธิ์: ' + permLabel);
+    } else {
+      db.users.unshift({
+        id: 'usr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        username: username,
+        displayName: displayName,
+        pin: pin,
+        phone: phone,
+        permissionLevel: permissionLevel,
+        active: active,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        deletedAt: null
+      });
+      C.appendAudit(db, getActorName(), 'CREATE_USER', username, displayName + ' • สิทธิ์: ' + permLabel);
+    }
+
+    await C.saveDB(db);
+    closeUserModal();
+    renderUsers();
+    showToast(existing ? ('✅ แก้ไขผู้ใช้งาน ' + username + ' เรียบร้อยแล้วค่ะ!') : ('✅ เพิ่มผู้ใช้งาน ' + username + ' (' + permLabel + ') เรียบร้อยแล้วค่ะ!'));
+  }
+
+  /* ==========================================================================
    * 6. Trash (กู้คืน 30 วัน) & Audit Log
    * ========================================================================== */
   function renderTrashAndAudit() {
     const db = C.getDB();
     const trashedProps = (db.properties || []).filter(function (p) { return p.deletedAt; });
     const trashedLeads = (db.leads || []).filter(function (l) { return l.deletedAt; });
+    const trashedUsers = (db.users || []).filter(function (u) { return u.deletedAt; });
     const wrap = document.getElementById('trashListWrap');
     const itemsHtml = [];
 
@@ -541,18 +805,29 @@
       itemsHtml.push('<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 12px;border:1px solid var(--border-soft);border-radius:9px;margin-bottom:6px;background:#fff7ed;">' +
         '<div><span class="badge badge-gold">ประกาศ</span> <strong>' + C.escapeHtml(p.code) + '</strong> ' + C.escapeHtml(p.title.slice(0, 60)) + ' <small>(ลบเมื่อ ' + C.getTodayThaiDate(p.deletedAt) + ')</small></div>' +
         '<div style="display:flex;gap:6px;">' +
-          '<button type="button" class="btn btn-primary btn-sm" data-restore-prop="' + p.id + '">♻️ กู้คืน</button>' +
-          (currentRole === 'admin' ? '<button type="button" class="btn btn-danger btn-sm" data-purge-prop="' + p.id + '">ลบถาวร</button>' : '') +
+          (canEdit() || isSuperAdmin() ? '<button type="button" class="btn btn-primary btn-sm" data-restore-prop="' + p.id + '">♻️ กู้คืน</button>' : '') +
+          (isSuperAdmin() ? '<button type="button" class="btn btn-danger btn-sm" data-purge-prop="' + p.id + '">ลบถาวร</button>' : '') +
         '</div></div>');
     });
     trashedLeads.forEach(function (l) {
       itemsHtml.push('<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 12px;border:1px solid var(--border-soft);border-radius:9px;margin-bottom:6px;background:#fff7ed;">' +
         '<div><span class="badge badge-sky">ลูกค้า</span> <strong>' + C.escapeHtml(l.name) + '</strong> (' + C.escapeHtml(l.phone) + ') <small>(ลบเมื่อ ' + C.getTodayThaiDate(l.deletedAt) + ')</small></div>' +
         '<div style="display:flex;gap:6px;">' +
-          '<button type="button" class="btn btn-primary btn-sm" data-restore-lead="' + l.id + '">♻️ กู้คืน</button>' +
-          (currentRole === 'admin' ? '<button type="button" class="btn btn-danger btn-sm" data-purge-lead="' + l.id + '">ลบถาวร</button>' : '') +
+          (canEdit() || isSuperAdmin() ? '<button type="button" class="btn btn-primary btn-sm" data-restore-lead="' + l.id + '">♻️ กู้คืน</button>' : '') +
+          (isSuperAdmin() ? '<button type="button" class="btn btn-danger btn-sm" data-purge-lead="' + l.id + '">ลบถาวร</button>' : '') +
         '</div></div>');
     });
+    if (isSuperAdmin()) {
+      trashedUsers.forEach(function (u) {
+        const meta = PERM_META[u.permissionLevel] || PERM_META.add_edit;
+        itemsHtml.push('<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 12px;border:1px solid var(--border-soft);border-radius:9px;margin-bottom:6px;background:#fff7ed;">' +
+          '<div><span class="badge badge-purple">ผู้ใช้งาน</span> <strong>' + C.escapeHtml(u.username) + '</strong> (' + C.escapeHtml(u.displayName) + ' • ' + C.escapeHtml(meta.label) + ') <small>(ลบเมื่อ ' + C.getTodayThaiDate(u.deletedAt) + ')</small></div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="btn btn-primary btn-sm" data-restore-user="' + u.id + '">♻️ กู้คืน</button>' +
+            '<button type="button" class="btn btn-danger btn-sm" data-purge-user="' + u.id + '">ลบถาวร</button>' +
+          '</div></div>');
+      });
+    }
     wrap.innerHTML = itemsHtml.length ? itemsHtml.join('') : '<div style="color:var(--text-muted);font-size:14.5px;">ถังขยะว่างเปล่าค่ะ</div>';
 
     const fDate = (document.getElementById('auditFilterDate').value || '').trim().toLowerCase();
@@ -631,32 +906,47 @@
       document.getElementById('admShareModal').classList.remove('open');
     });
 
-    // Login
+    // Login แบบปลอดภัย 2 ช่องว่าง (Username + Password/PIN — ไม่โชว์ลิสต์ผู้ใช้ ไม่ใบ้รหัสผ่าน)
     document.getElementById('adminLoginForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
-      const role = document.getElementById('loginRole').value;
-      const pin = document.getElementById('loginPin').value.trim();
-      const s = C.getDB().settings;
-      const expected = role === 'admin' ? (s.adminPin || '1612') : (s.staffPin || '0000');
-      if (pin !== expected) {
-        showToast('❌ รหัส PIN ไม่ถูกต้องค่ะ (Admin เริ่มต้น: 1612 / ทีมขาย: 0000)');
+      const db = C.getDB();
+      const uname = (document.getElementById('loginUsername')?.value || '').trim().toLowerCase();
+      const pin = (document.getElementById('loginPin')?.value || '').trim();
+      if (!uname || !pin) {
+        showToast('⚠️ กรุณากรอกชื่อผู้ใช้และรหัสผ่านให้ครบค่ะ');
         return;
       }
-      currentRole = role;
+      const matched = (db.users || []).find(function (u) {
+        return !u.deletedAt && String(u.username || '').toLowerCase() === uname;
+      });
+      if (!matched || String(matched.pin || '') !== pin) {
+        showToast('❌ ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้องค่ะ');
+        return;
+      }
+      if (matched.active === false) {
+        showToast('🚫 บัญชีนี้ถูกระงับการใช้งานชั่วคราว กรุณาติดต่อผู้ดูแลระบบค่ะ');
+        return;
+      }
+      currentUser = matched;
+      currentRole = matched.permissionLevel === 'super_admin' ? 'admin' : 'user';
+      const pMeta = PERM_META[matched.permissionLevel] || PERM_META.add_edit;
       document.getElementById('adminLoginScreen').style.display = 'none';
       document.getElementById('adminWorkspace').style.display = 'grid';
-      document.getElementById('adminRoleLabel').textContent = role === 'admin' ? '👑 สิทธิ์: Admin สูงสุด' : '👤 สิทธิ์: ทีมขาย/นายหน้า';
+      document.getElementById('adminRoleLabel').textContent = (currentRole === 'admin' ? '👑 ' : '🔑 ') + matched.displayName + ' (' + pMeta.label + ')';
       document.getElementById('adminPlatformLabel').textContent = 'โหมด: ' + C.getRuntimePlatform();
-      document.getElementById('navSettingsBtn').style.display = role === 'admin' ? 'flex' : 'none';
+      applyPermissionUI();
       switchTab('dashboard');
-      showToast('เข้าสู่ระบบหลังบ้านสำเร็จค่ะ!');
+      showToast('✅ เข้าสู่ระบบสำเร็จ ยินดีต้อนรับ ' + matched.displayName + ' ค่ะ!');
     });
 
     document.getElementById('btnAdminLogout').addEventListener('click', function () {
       askConfirm('ยืนยันออกจากระบบ', 'ท่านแน่ใจหรือไม่ที่จะออกจากระบบหลังบ้านแอดมิน?', function () {
         currentRole = null;
+        currentUser = null;
         document.getElementById('adminWorkspace').style.display = 'none';
         document.getElementById('adminLoginScreen').style.display = 'flex';
+        const lu = document.getElementById('loginUsername');
+        if (lu) lu.value = '';
         document.getElementById('loginPin').value = '';
       });
     });
@@ -711,15 +1001,42 @@
     document.getElementById('leadSearchTxt').addEventListener('input', renderLeads);
     document.getElementById('auditFilterDate').addEventListener('input', renderTrashAndAudit);
 
+    // Users Tab & Modal Controls (RBAC)
+    document.getElementById('btnAddNewUser')?.addEventListener('click', function () { openUserModal(null); });
+    document.getElementById('btnCloseUserModal')?.addEventListener('click', closeUserModal);
+    document.getElementById('btnCancelUserModal')?.addEventListener('click', closeUserModal);
+    document.getElementById('usrPerm')?.addEventListener('change', updateUserPermHint);
+    document.getElementById('userEditorForm')?.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      saveUserFromModal();
+    });
+    document.getElementById('userFromDate')?.addEventListener('change', renderUsers);
+    document.getElementById('userToDate')?.addEventListener('change', renderUsers);
+    document.getElementById('userSearchTxt')?.addEventListener('input', renderUsers);
+    document.getElementById('userFilterPerm')?.addEventListener('change', renderUsers);
+    document.getElementById('btnExportUsersCsv')?.addEventListener('click', function () {
+      const db = C.getDB();
+      const rows = (db.users || []).filter(function (u) { return !u.deletedAt; }).map(function (u) {
+        const meta = PERM_META[u.permissionLevel] || PERM_META.add_edit;
+        return [C.getTodayThaiDate(u.createdAt), u.username, u.displayName, u.phone || '', meta.label, u.active === false ? 'ระงับ' : 'เปิดใช้'];
+      });
+      C.exportCsvFile('Users_PPPropertySakon_' + C.toIsoDate() + '.csv', ['วันที่สร้าง', 'ชื่อผู้ใช้', 'ชื่อ-นามสกุล', 'เบอร์โทร/แผนก', 'ระดับสิทธิ์', 'สถานะ'], rows);
+      showToast('📊 ส่งออกรายชื่อผู้ใช้งาน Excel (.csv) เรียบร้อยแล้วค่ะ!');
+    });
+
     // Clear all sample properties in 1 click
     document.getElementById('btnClearSampleProps').addEventListener('click', function () {
+      if (!canDelete()) {
+        showToast('🚫 บัญชีนี้ไม่มีสิทธิ์ลบรายการค่ะ');
+        return;
+      }
       askConfirm('ลบข้อมูลตัวอย่างทั้งหมด', 'ต้องการย้ายประกาศตัวอย่างทั้งหมดลงถังขยะเพื่อลงทรัพย์จริงของร้านใช่ไหมคะ? (กู้คืนได้ในถังขยะ)', async function () {
         const db = C.getDB();
         let cnt = 0;
         db.properties.forEach(function (p) {
           if (p.isSample && !p.deletedAt) { p.deletedAt = new Date().toISOString(); cnt++; }
         });
-        C.appendAudit(db, currentRole, 'CLEAR_SAMPLES', 'Sample Listings', 'ย้ายรายการตัวอย่างลงถังขยะ ' + cnt + ' รายการ');
+        C.appendAudit(db, getActorName(), 'CLEAR_SAMPLES', 'Sample Listings', 'ย้ายรายการตัวอย่างลงถังขยะ ' + cnt + ' รายการ');
         await C.saveDB(db);
         renderPropList();
         renderDashboard();
@@ -737,12 +1054,13 @@
 
       const pinBtn = ev.target.closest('[data-pin-prop]');
       if (pinBtn) {
+        if (!canEdit()) { showToast('🚫 บัญชีนี้ไม่มีสิทธิ์แก้ไข/ปักหมุดค่ะ'); return; }
         const db = C.getDB();
         const p = db.properties.find(function (x) { return x.id === pinBtn.getAttribute('data-pin-prop'); });
         if (p) {
           p.pinned = !p.pinned;
           p.updatedAt = new Date().toISOString();
-          C.appendAudit(db, currentRole, 'PIN_TOGGLE', p.code, p.pinned ? 'ปักหมุดบนสุด' : 'ยกเลิกปักหมุด');
+          C.appendAudit(db, getActorName(), 'PIN_TOGGLE', p.code, p.pinned ? 'ปักหมุดบนสุด' : 'ยกเลิกปักหมุด');
           await C.saveDB(db);
           renderPropList();
           showToast(p.pinned ? 'ปักหมุด ' + p.code + ' บนสุดแล้วค่ะ' : 'ยกเลิกปักหมุดแล้วค่ะ');
@@ -752,6 +1070,7 @@
 
       const dupBtn = ev.target.closest('[data-dup-prop]');
       if (dupBtn) {
+        if (!canAdd()) { showToast('🚫 บัญชีนี้ไม่มีสิทธิ์เพิ่ม/คัดลอกประกาศค่ะ'); return; }
         const db = C.getDB();
         const orig = db.properties.find(function (x) { return x.id === dupBtn.getAttribute('data-dup-prop'); });
         if (orig) {
@@ -764,23 +1083,25 @@
           copy.createdAt = new Date().toISOString();
           copy.updatedAt = copy.createdAt;
           db.properties.unshift(copy);
-          C.appendAudit(db, currentRole, 'DUPLICATE', copy.code, 'คัดลอกจาก ' + orig.code);
+          C.appendAudit(db, getActorName(), 'DUPLICATE', copy.code, 'คัดลอกจาก ' + orig.code);
           await C.saveDB(db);
-          openEditorForEdit(copy.id);
-          showToast('คัดลอกประกาศเป็น ' + copy.code + ' แล้วค่ะ แก้ไขและกดเผยแพร่ได้เลย!');
+          if (canEdit()) openEditorForEdit(copy.id);
+          else renderPropList();
+          showToast('คัดลอกประกาศเป็น ' + copy.code + ' แล้วค่ะ!');
         }
         return;
       }
 
       const delProp = ev.target.closest('[data-del-prop]');
       if (delProp) {
+        if (!canDelete()) { showToast('🚫 บัญชีนี้ไม่มีสิทธิ์ลบประกาศค่ะ'); return; }
         const id = delProp.getAttribute('data-del-prop');
         const db = C.getDB();
         const p = db.properties.find(function (x) { return x.id === id; });
         if (!p) return;
         askConfirm('ยืนยันลบประกาศ', 'ต้องการลบประกาศ [' + p.code + '] ย้ายลงถังขยะ (กู้คืนได้ 30 วัน) ใช่ไหมคะ?', async function () {
           p.deletedAt = new Date().toISOString();
-          C.appendAudit(db, currentRole, 'TRASH_PROPERTY', p.code, p.title);
+          C.appendAudit(db, getActorName(), 'TRASH_PROPERTY', p.code, p.title);
           await C.saveDB(db);
           renderPropList();
           renderDashboard();
@@ -791,16 +1112,109 @@
 
       const delLead = ev.target.closest('[data-del-lead]');
       if (delLead) {
+        if (!canDelete()) { showToast('🚫 บัญชีนี้ไม่มีสิทธิ์ลบรายชื่อลูกค้าค่ะ'); return; }
         const id = delLead.getAttribute('data-del-lead');
         const db = C.getDB();
         const l = db.leads.find(function (x) { return x.id === id; });
         if (!l) return;
         askConfirm('ยืนยันลบรายชื่อลูกค้า', 'ต้องการย้ายข้อมูลลูกค้า "' + l.name + '" ลงถังขยะใช่ไหมคะ?', async function () {
           l.deletedAt = new Date().toISOString();
-          C.appendAudit(db, currentRole, 'TRASH_LEAD', l.name, l.phone);
+          C.appendAudit(db, getActorName(), 'TRASH_LEAD', l.name, l.phone);
           await C.saveDB(db);
           renderLeads();
           showToast('ย้ายรายชื่อลูกค้าลงถังขยะเรียบร้อยค่ะ');
+        });
+        return;
+      }
+
+      // แสดง/ซ่อนรหัสผ่านในตารางรายชื่อผู้ใช้ (เฉพาะตอน Admin กดดู)
+      const revPin = ev.target.closest('[data-reveal-pin]');
+      if (revPin) {
+        const span = revPin.parentElement && revPin.parentElement.querySelector('.usr-pin-mask');
+        if (span) {
+          const showing = span.getAttribute('data-shown') === '1';
+          span.textContent = showing ? '••••••' : (span.getAttribute('data-real-pin') || '');
+          span.setAttribute('data-shown', showing ? '0' : '1');
+          revPin.textContent = showing ? '👁️' : '🙈';
+        }
+        return;
+      }
+
+      // User CRUD actions (Admin เท่านั้น)
+      const edUser = ev.target.closest('[data-ed-user]');
+      if (edUser) { openUserModal(edUser.getAttribute('data-ed-user')); return; }
+
+      const togUser = ev.target.closest('[data-toggle-user]');
+      if (togUser) {
+        if (!isSuperAdmin()) { showToast('🚫 เฉพาะ Admin สูงสุดเท่านั้นค่ะ'); return; }
+        const db = C.getDB();
+        const u = (db.users || []).find(function (x) { return x.id === togUser.getAttribute('data-toggle-user'); });
+        if (u) {
+          const activeSuperAdmins = (db.users || []).filter(function (x) { return !x.deletedAt && x.active !== false && x.permissionLevel === 'super_admin'; });
+          if (u.permissionLevel === 'super_admin' && u.active !== false && activeSuperAdmins.length <= 1) {
+            showToast('⚠️ ห้ามระงับ Admin สูงสุดคนสุดท้ายของระบบค่ะ (ต้องสร้าง Admin สูงสุดคนอื่นไว้ก่อน)');
+            return;
+          }
+          u.active = u.active === false ? true : false;
+          u.updatedAt = new Date().toISOString();
+          C.appendAudit(db, getActorName(), 'USER_STATUS', u.username, u.active ? 'เปิดใช้งาน' : 'ระงับชั่วคราว');
+          await C.saveDB(db);
+          renderUsers();
+          showToast(u.active ? ('🟢 เปิดใช้งานบัญชี ' + u.username + ' แล้วค่ะ') : ('🔴 ระงับบัญชี ' + u.username + ' ชั่วคราวแล้วค่ะ'));
+        }
+        return;
+      }
+
+      const delUser = ev.target.closest('[data-del-user]');
+      if (delUser) {
+        if (!isSuperAdmin()) { showToast('🚫 เฉพาะ Admin สูงสุดเท่านั้นค่ะ'); return; }
+        const id = delUser.getAttribute('data-del-user');
+        const db = C.getDB();
+        const u = (db.users || []).find(function (x) { return x.id === id; });
+        if (!u) return;
+        const activeSuperAdmins = (db.users || []).filter(function (x) { return !x.deletedAt && x.active !== false && x.permissionLevel === 'super_admin'; });
+        if (u.permissionLevel === 'super_admin' && activeSuperAdmins.length <= 1) {
+          showToast('⚠️ ห้ามลบ Admin สูงสุดคนสุดท้ายค่ะ (ให้แก้ไขชื่อ/รหัสผ่าน หรือสร้าง Admin สูงสุดคนใหม่ก่อนแล้วค่อยลบ)');
+          return;
+        }
+        askConfirm('ยืนยันลบผู้ใช้งาน', 'ต้องการลบผู้ใช้งาน "' + u.displayName + ' (' + u.username + ')" ย้ายลงถังขยะ (กู้คืนได้ 30 วัน) ใช่ไหมคะ?', async function () {
+          u.deletedAt = new Date().toISOString();
+          C.appendAudit(db, getActorName(), 'TRASH_USER', u.username, u.displayName);
+          await C.saveDB(db);
+          renderUsers();
+          showToast('🗑️ ย้ายผู้ใช้งาน ' + u.username + ' ลงถังขยะแล้วค่ะ (เข้าด้วยชื่อนี้ไม่ได้แล้ว)');
+        });
+        return;
+      }
+
+      const restUser = ev.target.closest('[data-restore-user]');
+      if (restUser) {
+        if (!isSuperAdmin()) return;
+        const db = C.getDB();
+        const u = (db.users || []).find(function (x) { return x.id === restUser.getAttribute('data-restore-user'); });
+        if (u) {
+          u.deletedAt = null;
+          C.appendAudit(db, getActorName(), 'RESTORE_USER', u.username, 'กู้คืนผู้ใช้งานจากถังขยะ');
+          await C.saveDB(db);
+          renderTrashAndAudit();
+          renderUsers();
+          showToast('♻️ กู้คืนผู้ใช้งาน ' + u.username + ' เรียบร้อยแล้วค่ะ!');
+        }
+        return;
+      }
+
+      const purgeUser = ev.target.closest('[data-purge-user]');
+      if (purgeUser) {
+        if (!isSuperAdmin()) return;
+        const id = purgeUser.getAttribute('data-purge-user');
+        askConfirm('ลบผู้ใช้งานถาวร', 'ต้องการลบผู้ใช้งานนี้ออกจากระบบถาวรใช่ไหมคะ?', async function () {
+          const db = C.getDB();
+          const u = (db.users || []).find(function (x) { return x.id === id; });
+          db.users = (db.users || []).filter(function (x) { return x.id !== id; });
+          C.appendAudit(db, getActorName(), 'PURGE_USER', u ? u.username : id, 'ลบถาวร');
+          await C.saveDB(db);
+          renderTrashAndAudit();
+          showToast('ลบผู้ใช้งานถาวรเรียบร้อยแล้วค่ะ');
         });
         return;
       }
@@ -877,12 +1291,17 @@
     document.addEventListener('change', async function (ev) {
       const qs = ev.target.closest('[data-quick-status]');
       if (qs) {
+        if (!canEdit()) {
+          showToast('🚫 บัญชีนี้ไม่มีสิทธิ์แก้ไขสถานะประกาศค่ะ');
+          renderPropList();
+          return;
+        }
         const db = C.getDB();
         const p = db.properties.find(function (x) { return x.id === qs.getAttribute('data-quick-status'); });
         if (p) {
           p.status = qs.value;
           p.updatedAt = new Date().toISOString();
-          C.appendAudit(db, currentRole, 'STATUS_CHANGE', p.code, 'เปลี่ยนสถานะเป็น ' + qs.value);
+          C.appendAudit(db, getActorName(), 'STATUS_CHANGE', p.code, 'เปลี่ยนสถานะเป็น ' + qs.value);
           await C.saveDB(db);
           showToast('อัปเดตสถานะ ' + p.code + ' ทันทีแล้วค่ะ!');
         }
@@ -890,11 +1309,16 @@
       }
       const ls = ev.target.closest('[data-lead-status]');
       if (ls) {
+        if (!canEdit()) {
+          showToast('🚫 บัญชีนี้ไม่มีสิทธิ์แก้ไขสถานะลูกค้าค่ะ');
+          renderLeads();
+          return;
+        }
         const db = C.getDB();
         const l = db.leads.find(function (x) { return x.id === ls.getAttribute('data-lead-status'); });
         if (l) {
           l.status = ls.value;
-          C.appendAudit(db, currentRole, 'LEAD_STATUS', l.name, ls.value);
+          C.appendAudit(db, getActorName(), 'LEAD_STATUS', l.name, ls.value);
           await C.saveDB(db);
           showToast('อัปเดตสถานะติดตามลูกค้าแล้วค่ะ');
         }

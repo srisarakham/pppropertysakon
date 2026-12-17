@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>ระบบหลังบ้าน Admin — pp propertysakon | บ้านและที่ดิน พีพี พร็อพเพอร์ตี้ (สกลนคร)</title>
   <link rel="icon" type="image/jpeg" href="assets/images/logo-pp-propertysakon.jpg?v=1.7">
-  <link rel="stylesheet" href="css/pp-style.css?v=4.3">
+  <link rel="stylesheet" href="css/pp-style.css?v=4.4">
 </head>
 <body>
   <!-- หน้าล็อกอินแอดมินปลอดภัย -->
@@ -19,24 +19,20 @@
           <div class="admin-login-domain" style="font-size:13px;color:var(--text-muted);">www.pppropertysakon.website</div>
         </div>
       </div>
-      <div class="admin-login-pin-box" style="background:var(--brand-primary-light);border:1.5px solid var(--border-strong);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:14px;">
-        <div>🔑 <strong>รหัส PIN เริ่มต้น (เปลี่ยนเองได้ในหน้าตั้งค่า):</strong></div>
-        <div>• เจ้าของระบบ Admin สูงสุด: <code>1612</code> (แก้ไข/ลบ/ตั้งค่าได้ทั้งหมด)</div>
-        <div>• ทีมขาย/นายหน้า: <code>0000</code> (เพิ่ม/แก้ไขประกาศได้ ห้ามลบถาวร)</div>
+      <div class="admin-login-pin-box" style="background:rgba(255,255,255,0.92);border:1.5px solid #7fc3a4;border-left:5px solid #0f6b4e;border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px;line-height:1.55;color:#063020;">
+        <div style="font-weight:900;font-size:15px;color:#0a4d38;margin-bottom:3px;">🏡 บ้านและที่ดิน พีพี พร็อพเพอร์ตี้ (สกลนคร)</div>
+        <div>ศูนย์รวม <strong>ซื้อ–ขาย ที่ดิน บ้านเดี่ยว อาคารพาณิชย์ และรับสร้างบ้านครบวงจร</strong> ครอบคลุม จ.สกลนคร &amp; อีสาน 7 จังหวัด • ตรวจโฉนดจริง 100%</div>
       </div>
       <form id="adminLoginForm" style="display:grid;gap:12px;">
         <div>
-          <label class="field-label" for="loginRole">เลือกสิทธิ์เข้าใช้งาน</label>
-          <select id="loginRole" class="select-ctrl">
-            <option value="admin">👑 เจ้าของระบบ (Admin สูงสุด)</option>
-            <option value="staff">👤 ทีมขาย / นายหน้าลูกทีม</option>
-          </select>
+          <label class="field-label" for="loginUsername">ชื่อผู้ใช้ (Username)</label>
+          <input type="text" id="loginUsername" class="input-ctrl" placeholder="กรอกชื่อผู้ใช้" required autocomplete="off">
         </div>
         <div>
-          <label class="field-label" for="loginPin">กรอกรหัส PIN</label>
+          <label class="field-label" for="loginPin">รหัสผ่าน / PIN</label>
           <div style="display:flex;gap:6px;align-items:center;">
-            <input type="password" id="loginPin" class="input-ctrl" style="flex:1;" placeholder="กรอกรหัส PIN เช่น 1612" required autocomplete="off">
-            <button type="button" class="btn btn-outline btn-sm" id="btnTogglePinVis" title="แสดง/ซ่อนรหัส PIN" onclick="(function(b){var i=document.getElementById('loginPin');if(!i)return;i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁️ แสดง':'🙈 ซ่อน';})(this)">👁️ แสดง</button>
+            <input type="password" id="loginPin" class="input-ctrl" style="flex:1;" placeholder="กรอกรหัสผ่าน / PIN" required autocomplete="off">
+            <button type="button" class="btn btn-outline btn-sm" id="btnTogglePinVis" title="แสดง/ซ่อนรหัสผ่าน" onclick="(function(b){var i=document.getElementById('loginPin');if(!i)return;i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁️ แสดง':'🙈 ซ่อน';})(this)">👁️ แสดง</button>
           </div>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;">🔓 เข้าสู่ระบบหลังบ้าน</button>
@@ -68,6 +64,7 @@
         <button type="button" class="admin-nav-btn" data-admin-tab="editor"><span class="admin-nav-label">➕ เพิ่ม / แก้ไขประกาศ</span></button>
         <button type="button" class="admin-nav-btn" data-admin-tab="leads"><span class="admin-nav-label">👥 ลูกค้าสนใจ / ฝากขาย</span><span class="badge badge-red" id="navLeadCount">0</span></button>
         <button type="button" class="admin-nav-btn" data-admin-tab="settings" id="navSettingsBtn"><span class="admin-nav-label">⚙️ ตั้งค่าร้าน &amp; 6 ช่องทาง</span></button>
+        <button type="button" class="admin-nav-btn" data-admin-tab="users" id="navUsersBtn"><span class="admin-nav-label">🔐 จัดการผู้ใช้ &amp; สิทธิ์</span><span class="badge badge-sky" id="navUserCount">0</span></button>
         <button type="button" class="admin-nav-btn" data-admin-tab="trash"><span class="admin-nav-label">🗑️ ถังขยะ &amp; ประวัติ (Audit)</span></button>
         <div class="admin-sidebar-footer">
           <a href="index.html" target="_blank" class="btn btn-gold btn-sm" style="width:100%;">🌐 เปิดดูหน้าเว็บจริง</a>
@@ -489,6 +486,66 @@
         </form>
       </section>
 
+      <!-- แท็บ 5.5: จัดการผู้ใช้งาน & กำหนดสิทธิ์ 4 ระดับ (RBAC) -->
+      <section id="tab-users" class="admin-tab-pane" style="display:none;">
+        <div class="admin-sticky-header">
+          <div class="section-head" style="margin-bottom:10px;">
+            <div>
+              <h2 class="section-title">🔐 จัดการผู้ใช้งาน &amp; กำหนดสิทธิ์ 4 ระดับ (เพิ่ม / แก้ไข / ลบ)</h2>
+              <p class="section-desc">สร้างบัญชีให้พนักงาน/นายหน้าแยกแต่ละคน พร้อมคุมสิทธิ์ทั้ง 4 ระดับและบันทึกประวัติ Audit Log ตามชื่อผู้ใช้งานจริง</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnAddNewUser">➕ เพิ่มผู้ใช้ใหม่</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnExportUsersCsv">📊 ส่งออกรายชื่อผู้ใช้ (.csv)</button>
+            </div>
+          </div>
+
+          <div class="filter-panel">
+            <div class="user-filter-grid">
+              <div><label class="field-label" for="userFromDate">จากวันที่</label><input type="date" id="userFromDate" class="input-ctrl"></div>
+              <div><label class="field-label" for="userToDate">ถึงวันที่</label><input type="date" id="userToDate" class="input-ctrl"></div>
+              <div><label class="field-label" for="userSearchTxt">ค้นชื่อผู้ใช้ / ชื่อ-สกุล / เบอร์</label><input type="text" id="userSearchTxt" class="input-ctrl" placeholder="ค้นหาผู้ใช้งาน..."></div>
+              <div>
+                <label class="field-label" for="userFilterPerm">กรองตามระดับสิทธิ์</label>
+                <select id="userFilterPerm" class="select-ctrl">
+                  <option value="all">ทุกสิทธิ์</option>
+                  <option value="super_admin">👑 Admin สูงสุด</option>
+                  <option value="add_edit_delete">1. เพิ่ม • แก้ไข • ลบ</option>
+                  <option value="add_edit">2. เพิ่ม • แก้ไข</option>
+                  <option value="add_only">3. เพิ่ม อย่างเดียว</option>
+                  <option value="edit_only">4. แก้ไข อย่างเดียว</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rbac-legend-bar">
+          <span>🛡️ สิทธิ์ 4 ระดับ:</span>
+          <span class="badge badge-green">1. เพิ่ม • แก้ไข • ลบ</span>
+          <span class="badge badge-sky">2. เพิ่ม • แก้ไข</span>
+          <span class="badge badge-gold">3. เพิ่ม อย่างเดียว</span>
+          <span class="badge badge-purple">4. แก้ไข อย่างเดียว</span>
+        </div>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th class="col-center col-nowrap">วันที่สร้าง</th>
+                <th class="col-left col-nowrap">ชื่อผู้ใช้ (Username)</th>
+                <th class="col-left">ชื่อ-นามสกุล / ตำแหน่ง</th>
+                <th class="col-center col-nowrap">รหัส PIN</th>
+                <th class="col-center col-nowrap">ระดับสิทธิ์</th>
+                <th class="col-center col-nowrap">สถานะ</th>
+                <th class="col-center col-nowrap">จัดการผู้ใช้</th>
+              </tr>
+            </thead>
+            <tbody id="admUsersTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- แท็บ 6: ถังขยะกู้คืน 30 วัน & Audit Log -->
       <section id="tab-trash" class="admin-tab-pane" style="display:none;">
         <div class="admin-sticky-header">
@@ -533,6 +590,66 @@
     </div>
   </div>
 
+  <!-- ป๊อบอัพ เพิ่ม / แก้ไขผู้ใช้งาน และกำหนดสิทธิ์ 4 ระดับ -->
+  <div class="modal-backdrop" id="userModal" role="dialog" aria-modal="true">
+    <div class="modal-dialog" style="max-width:580px;">
+      <div class="modal-head">
+        <h3 id="userModalTitle">➕ เพิ่มผู้ใช้งานใหม่ &amp; กำหนดสิทธิ์</h3>
+        <button type="button" class="modal-close" id="btnCloseUserModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="userEditorForm" style="display:grid;gap:12px;">
+          <input type="hidden" id="usrId">
+          <div class="two-col">
+            <div>
+              <label class="field-label" for="usrUsername">ชื่อผู้ใช้สำหรับล็อกอิน (Username) *</label>
+              <input type="text" id="usrUsername" class="input-ctrl" required placeholder="เช่น ton หรือ user01" autocomplete="off">
+            </div>
+            <div>
+              <label class="field-label" for="usrDisplayName">ชื่อ-นามสกุล หรือชื่อเล่น *</label>
+              <input type="text" id="usrDisplayName" class="input-ctrl" required placeholder="เช่น คุณต้น ทีมขายสกลนคร">
+            </div>
+          </div>
+          <div class="two-col">
+            <div>
+              <label class="field-label" for="usrPin">รหัส PIN / รหัสผ่าน *</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="password" id="usrPin" class="input-ctrl" style="flex:1;" required placeholder="ตั้งรหัส เช่น 1234" autocomplete="off">
+                <button type="button" class="btn btn-outline btn-sm" id="btnToggleUsrPin" onclick="(function(b){var i=document.getElementById('usrPin');if(!i)return;i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁️ แสดง':'🙈 ซ่อน';})(this)">👁️ แสดง</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="usrPhone">เบอร์โทร / แผนก (ถ้ามี)</label>
+              <input type="text" id="usrPhone" class="input-ctrl" placeholder="เช่น 089-xxx-xxxx / ฝ่ายขาย">
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="usrPerm">กำหนดระดับสิทธิ์การใช้งาน (เลือก 1 ใน 4 ระดับ) *</label>
+            <select id="usrPerm" class="select-ctrl">
+              <option value="super_admin">👑 Admin สูงสุด (ทำได้ทั้งหมด + ตั้งค่าร้าน + จัดการผู้ใช้)</option>
+              <option value="add_edit_delete">1. เพิ่ม • แก้ไข • ลบ (ครบ 3 สิทธิ์)</option>
+              <option value="add_edit">2. เพิ่ม • แก้ไข (เพิ่มและแก้ไขได้ ห้ามลบ)</option>
+              <option value="add_only">3. เพิ่ม อย่างเดียว (ลงประกาศใหม่ได้อย่างเดียว ห้ามแก้ไข/ห้ามลบ)</option>
+              <option value="edit_only">4. แก้ไข อย่างเดียว (แก้ไขรายการเดิมได้อย่างเดียว ห้ามเพิ่ม/ห้ามลบ)</option>
+            </select>
+            <div id="usrPermHint" class="rbac-perm-hint"></div>
+          </div>
+          <div>
+            <label class="field-label" for="usrActive">สถานะบัญชีผู้ใช้</label>
+            <select id="usrActive" class="select-ctrl">
+              <option value="true">🟢 เปิดใช้งาน (ล็อกอินเข้าระบบได้)</option>
+              <option value="false">🔴 ระงับชั่วคราว (ห้ามเข้าสู่ระบบ)</option>
+            </select>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnCancelUserModal">ยกเลิก</button>
+            <button type="submit" class="btn btn-primary btn-sm">💾 บันทึกผู้ใช้งาน</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- ป๊อปอัปยืนยันก่อนลบหรือออกจากระบบทุกครั้ง -->
   <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true">
     <div class="modal-dialog modal-sm">
@@ -552,10 +669,10 @@
 
   <div class="toast" id="toastMsg" role="status" aria-live="polite"></div>
 
-  <script src="js/pp-data.js?v=3.9"></script>
-  <script src="js/pp-core.js?v=3.9"></script>
+  <script src="js/pp-data.js?v=4.5"></script>
+  <script src="js/pp-core.js?v=4.5"></script>
   <script src="js/pp-poster.js?v=3.9"></script>
-  <script src="js/pp-admin.js?v=4.3"></script>
+  <script src="js/pp-admin.js?v=4.5"></script>
   <script src="js/pp-nav-scroll.js?v=4.3"></script>
 </body>
 </html>

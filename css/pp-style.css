@@ -2597,3 +2597,51 @@ footer[id],
     font-size: 15px;
   }
 }
+
+/* ========================= User Management & 4-Level RBAC Styles (v4.4) ========================= */
+.badge-purple {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border: 1px solid #d8b4fe;
+}
+.rbac-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: #ffffff;
+  border: 1.5px solid #a7d7be;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  align-items: center;
+}
+.rbac-perm-hint {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1.5px solid #6ee7b7;
+  color: #064e3b;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.user-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.user-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr 1.2fr;
+  gap: 10px;
+  align-items: end;
+}
+@media (max-width: 768px) {
+  .user-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
