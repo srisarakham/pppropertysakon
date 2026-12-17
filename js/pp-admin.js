@@ -661,11 +661,33 @@
       });
     });
 
+    // เมนู Admin มือถือ/แท็บเล็ต (ปุ่ม ☰ เมนู เปิด/ปิดแผง 6 แท็บ + พับเก็บอัตโนมัติเมื่อเลือกแท็บ)
+    const mobMenuBtn = document.getElementById('btnAdminMobMenu');
+    const mobMenuWrap = document.getElementById('adminSidebarMenuWrap');
+    function setAdminMobMenu(open) {
+      if (!mobMenuWrap || !mobMenuBtn) return;
+      mobMenuWrap.classList.toggle('is-open', Boolean(open));
+      mobMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      mobMenuBtn.textContent = open ? '✕ ปิดเมนู' : '☰ เมนู';
+    }
+    if (mobMenuBtn && mobMenuWrap) {
+      mobMenuBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        setAdminMobMenu(!mobMenuWrap.classList.contains('is-open'));
+      });
+      document.addEventListener('click', function (ev) {
+        if (!mobMenuWrap.classList.contains('is-open')) return;
+        if (ev.target.closest('.admin-sidebar')) return;
+        setAdminMobMenu(false);
+      });
+    }
+
     document.querySelectorAll('.admin-nav-btn[data-admin-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const t = btn.getAttribute('data-admin-tab');
         if (t === 'editor') openEditorForNew();
         else switchTab(t);
+        setAdminMobMenu(false);
       });
     });
 

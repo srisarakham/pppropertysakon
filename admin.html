@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>ระบบหลังบ้าน Admin — pp propertysakon | บ้านและที่ดิน พีพี พร็อพเพอร์ตี้ (สกลนคร)</title>
   <link rel="icon" type="image/jpeg" href="assets/images/logo-pp-propertysakon.jpg?v=1.7">
-  <link rel="stylesheet" href="css/pp-style.css?v=4.2">
+  <link rel="stylesheet" href="css/pp-style.css?v=4.3">
 </head>
 <body>
   <!-- หน้าล็อกอินแอดมินปลอดภัย -->
@@ -48,26 +48,31 @@
   <!-- พื้นที่ทำงานหลังบ้านเต็มระบบ -->
   <div id="adminWorkspace" class="admin-shell" style="display:none;">
     <aside class="admin-sidebar">
-      <div class="admin-brand-box">
-        <div class="admin-brand-card">
-          <img id="sidebarBrandLogo" class="admin-brand-logo" src="assets/images/logo-pp-propertysakon.jpg?v=1.7" alt="pp propertysakon logo">
-          <div>
-            <div class="admin-brand-title">pp propertysakon</div>
-            <div class="admin-brand-sub">บ้านและที่ดิน • รับสร้างบ้านสกลนคร</div>
+      <div class="admin-mob-head-row">
+        <div class="admin-brand-box">
+          <div class="admin-brand-card">
+            <img id="sidebarBrandLogo" class="admin-brand-logo" src="assets/images/logo-pp-propertysakon.jpg?v=1.7" alt="pp propertysakon logo">
+            <div>
+              <div class="admin-brand-title">pp propertysakon</div>
+              <div class="admin-brand-sub">บ้านและที่ดิน • รับสร้างบ้านสกลนคร</div>
+            </div>
           </div>
+          <div class="admin-brand-role" id="adminRoleLabel">สิทธิ์: Admin สูงสุด</div>
+          <div class="admin-brand-mode" id="adminPlatformLabel">โหมด: file:///</div>
         </div>
-        <div class="admin-brand-role" id="adminRoleLabel">สิทธิ์: Admin สูงสุด</div>
-        <div class="admin-brand-mode" id="adminPlatformLabel">โหมด: file:///</div>
+        <button type="button" class="admin-mob-menu-btn" id="btnAdminMobMenu" aria-expanded="false" aria-controls="adminSidebarMenuWrap">☰ เมนู</button>
       </div>
-      <button type="button" class="admin-nav-btn active" data-admin-tab="dashboard"><span class="admin-nav-label">📊 แดชบอร์ด &amp; ตรวจย้อนหลัง</span></button>
-      <button type="button" class="admin-nav-btn" data-admin-tab="properties"><span class="admin-nav-label">🏡 จัดการประกาศทั้งหมด</span><span class="badge badge-gold" id="navPropCount">0</span></button>
-      <button type="button" class="admin-nav-btn" data-admin-tab="editor"><span class="admin-nav-label">➕ เพิ่ม / แก้ไขประกาศ</span></button>
-      <button type="button" class="admin-nav-btn" data-admin-tab="leads"><span class="admin-nav-label">👥 ลูกค้าสนใจ / ฝากขาย</span><span class="badge badge-red" id="navLeadCount">0</span></button>
-      <button type="button" class="admin-nav-btn" data-admin-tab="settings" id="navSettingsBtn"><span class="admin-nav-label">⚙️ ตั้งค่าร้าน &amp; 6 ช่องทาง</span></button>
-      <button type="button" class="admin-nav-btn" data-admin-tab="trash"><span class="admin-nav-label">🗑️ ถังขยะ &amp; ประวัติ (Audit)</span></button>
-      <div class="admin-sidebar-footer">
-        <a href="index.html" target="_blank" class="btn btn-gold btn-sm" style="width:100%;">🌐 เปิดดูหน้าเว็บจริง</a>
-        <button type="button" class="btn btn-danger btn-sm" id="btnAdminLogout" style="width:100%;">🚪 ออกจากระบบ</button>
+      <div class="admin-sidebar-menu-wrap" id="adminSidebarMenuWrap">
+        <button type="button" class="admin-nav-btn active" data-admin-tab="dashboard"><span class="admin-nav-label">📊 แดชบอร์ด &amp; ตรวจย้อนหลัง</span></button>
+        <button type="button" class="admin-nav-btn" data-admin-tab="properties"><span class="admin-nav-label">🏡 จัดการประกาศทั้งหมด</span><span class="badge badge-gold" id="navPropCount">0</span></button>
+        <button type="button" class="admin-nav-btn" data-admin-tab="editor"><span class="admin-nav-label">➕ เพิ่ม / แก้ไขประกาศ</span></button>
+        <button type="button" class="admin-nav-btn" data-admin-tab="leads"><span class="admin-nav-label">👥 ลูกค้าสนใจ / ฝากขาย</span><span class="badge badge-red" id="navLeadCount">0</span></button>
+        <button type="button" class="admin-nav-btn" data-admin-tab="settings" id="navSettingsBtn"><span class="admin-nav-label">⚙️ ตั้งค่าร้าน &amp; 6 ช่องทาง</span></button>
+        <button type="button" class="admin-nav-btn" data-admin-tab="trash"><span class="admin-nav-label">🗑️ ถังขยะ &amp; ประวัติ (Audit)</span></button>
+        <div class="admin-sidebar-footer">
+          <a href="index.html" target="_blank" class="btn btn-gold btn-sm" style="width:100%;">🌐 เปิดดูหน้าเว็บจริง</a>
+          <button type="button" class="btn btn-danger btn-sm" id="btnAdminLogout" style="width:100%;">🚪 ออกจากระบบ</button>
+        </div>
       </div>
     </aside>
 
@@ -263,7 +268,7 @@
                 <input type="text" id="edBadges" class="input-ctrl" placeholder="เช่น มาใหม่, แปลงแนะนำ, ลดราคาด่วน, ฟรีโอน">
               </div>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;">
+            <div class="admin-five-col-grid">
               <div><label class="field-label" for="edRai">ไร่</label><input type="number" id="edRai" class="input-ctrl" min="0" value="0"></div>
               <div><label class="field-label" for="edNgan">งาน</label><input type="number" id="edNgan" class="input-ctrl" min="0" max="3" value="0"></div>
               <div><label class="field-label" for="edSqw">ตร.ว.</label><input type="number" id="edSqw" class="input-ctrl" min="0" step="0.1" value="0"></div>
@@ -278,7 +283,7 @@
           </div>
 
           <!-- ฟังก์ชันบ้าน + เอกสารสิทธิ์ + ถนน -->
-          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;">
+          <div class="admin-five-col-grid">
             <div><label class="field-label" for="edBed">ห้องนอน</label><input type="number" id="edBed" class="input-ctrl" min="0" value="0"></div>
             <div><label class="field-label" for="edBath">ห้องน้ำ</label><input type="number" id="edBath" class="input-ctrl" min="0" value="0"></div>
             <div><label class="field-label" for="edPark">ที่จอดรถ</label><input type="number" id="edPark" class="input-ctrl" min="0" value="0"></div>
@@ -422,7 +427,7 @@
 
           <div class="panel-card">
             <h3 style="margin:0 0 10px;color:var(--brand-primary-dark);">👥 2. เพิ่มเบอร์ทีมขาย / นายหน้าหลายคน (แยกตามจังหวัด)</h3>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:10px;">
+            <div class="admin-team-add-grid">
               <input type="text" id="tmName" class="input-ctrl" placeholder="ชื่อทีมขาย">
               <input type="text" id="tmArea" class="input-ctrl" placeholder="จังหวัดดูแล เช่น สกลนคร">
               <input type="text" id="tmPhone" class="input-ctrl" placeholder="เบอร์โทร">
@@ -550,7 +555,7 @@
   <script src="js/pp-data.js?v=3.9"></script>
   <script src="js/pp-core.js?v=3.9"></script>
   <script src="js/pp-poster.js?v=3.9"></script>
-  <script src="js/pp-admin.js?v=3.9"></script>
-  <script src="js/pp-nav-scroll.js?v=4.2"></script>
+  <script src="js/pp-admin.js?v=4.3"></script>
+  <script src="js/pp-nav-scroll.js?v=4.3"></script>
 </body>
 </html>
